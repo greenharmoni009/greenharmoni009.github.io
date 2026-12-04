@@ -6,6 +6,8 @@ const pageTitles = {
   finance: 'Ringkasan Keuangan',
   'kas-rt-finance': 'Keuangan Kas RT',
   'kas-rt-dues': 'Iuran Rutin Bulanan RT',
+  'kas-pamsimas-finance': 'Keuangan Kas Pamsimas',
+  'kas-pamsimas-dues': 'Iuran Rutin Bulanan Pamsimas',
   residents: 'Data Warga',
   organization: 'Struktur Organisasi',
   calendar: 'Kalender Kerja',
@@ -17,6 +19,8 @@ const pageModules = {
   finance: () => import('./modules/finance.js'),
   'kas-rt-finance': () => import('./modules/kas-rt-finance.js'),
   'kas-rt-dues': () => import('./modules/kas-rt.js'),
+  'kas-pamsimas-finance': () => import('./modules/kas-pamsimas-finance.js'),
+  'kas-pamsimas-dues': () => import('./modules/kas-pamsimas.js'),
   residents: () => import('./modules/residents.js'),
   calendar: () => import('./modules/calendar.js'),
   organization: () => import('./modules/placeholder.js'),
@@ -26,6 +30,31 @@ const pageModules = {
 let currentUser = null;
 let currentPage = 'dashboard';
 let pageLoadSequence = 0;
+
+const rolePages = {
+  superadmin: null,
+  warga: null,
+  admin_kas_rt: new Set(['kas-rt-finance', 'kas-rt-dues']),
+  admin_kas_pamsimas: new Set(['kas-pamsimas-finance', 'kas-pamsimas-dues'])
+};
+
+function landingPageForRole(user) {
+  if (user?.role === 'admin_kas_rt') return 'kas-rt-finance';
+  if (user?.role === 'admin_kas_pamsimas') return 'kas-pamsimas-finance';
+  return 'dashboard';
+}
+
+function canAccessPage(page) {
+  const allowed = rolePages[currentUser?.role];
+  return allowed === null || (allowed instanceof Set && allowed.has(page));
+}
+
+function applyRoleNavigation(user) {
+  document.querySelectorAll('[data-role-visible]').forEach((element) => {
+    const roles = String(element.dataset.roleVisible || '').split(',').map((role) => role.trim());
+    element.hidden = !roles.includes(user?.role);
+  });
+}
 
 const authScreen = document.getElementById('auth-screen');
 const mainScreen = document.getElementById('main-screen');
@@ -94,7 +123,7 @@ function setActiveNavigation(page) {
     button.classList.toggle('active', button.dataset.page === page);
   });
 
-  const activeGroup = page === 'finance' ? 'finance' : page.startsWith('kas-rt-') ? 'kasrt' : '';
+  const activeGroup = page === 'finance' ? 'finance' : page.startsWith('kas-rt-') ? 'kasrt' : page.startsWith('kas-pamsimas-') ? 'kaspamsimas' : '';
   document.querySelectorAll('[data-menu-toggle]').forEach((button) => {
     const group = button.dataset.menuToggle;
     const menu = document.getElementById(`${group}-menu`);
@@ -106,7 +135,8 @@ function setActiveNavigation(page) {
 }
 
 async function renderPage(page) {
-  if (!pageModules[page]) page = 'dashboard';
+  if (!pageModules[page]) page = landingPageForRole(currentUser);
+  if (!canAccessPage(page)) page = landingPageForRole(currentUser);
   currentPage = page;
   const sequence = ++pageLoadSequence;
   document.getElementById('page-title').textContent = pageTitles[page] || 'SIMARA';
@@ -127,8 +157,9 @@ async function renderPage(page) {
 async function startApp(user) {
   currentUser = user;
   updateUserInterface(user);
+  applyRoleNavigation(user);
   setAuthVisible(true);
-  await renderPage('dashboard');
+  await renderPage(landingPageForRole(user));
 }
 
 function showLoginError(message) {
