@@ -1,5 +1,5 @@
 import { apiRequest } from '../api.js';
-import { escapeHTML, formatDate, downloadExcel, printDocument, showModal, closeModal, showToast, emptyState, setButtonLoading, todayISO } from '../helpers.js';
+import { escapeHTML, formatDate, downloadExcel, printDocument, showModal, closeModal, showToast, emptyState, setButtonLoading, todayISO, confirmAction } from '../helpers.js';
 
 export async function render(container, context) {
   const canEdit = context.user?.role === 'superadmin';
@@ -74,7 +74,8 @@ function openAgendaForm(item, onSaved) {
 }
 
 async function deleteAgenda(id, onDeleted) {
-  if (!window.confirm('Hapus agenda ini?')) return;
+  const confirmed = await confirmAction({ title: 'Hapus Agenda?', text: 'Agenda yang dihapus tidak dapat dipulihkan.', confirmText: 'Ya, hapus agenda' });
+  if (!confirmed) return;
   try {
     await apiRequest('deleteAgenda', { id });
     showToast('Agenda berhasil dihapus.');
