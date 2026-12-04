@@ -1,0 +1,7 @@
+{
+  "name": "simara-rt009",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SIMARA - Sistem Manajemen Rukun Tetangga"
+}

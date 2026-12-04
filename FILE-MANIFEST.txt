@@ -1,0 +1,32 @@
+FRONTEND GITHUB PAGES
+index.html
+assets/css/style.css
+assets/img/logo.webp
+assets/js/config.js
+assets/js/api.js
+assets/js/auth.js
+assets/js/app.js
+assets/js/helpers.js
+assets/js/modules/dashboard.js
+assets/js/modules/finance.js
+assets/js/modules/kas-rt.js
+assets/js/modules/residents.js
+assets/js/modules/calendar.js
+assets/js/modules/placeholder.js
+
+BACKEND GOOGLE APPS SCRIPT
+apps-script/Code.gs
+apps-script/Config.gs
+apps-script/Utils.gs
+apps-script/Setup.gs
+apps-script/Auth.gs
+apps-script/Dashboard.gs
+apps-script/Finance.gs
+apps-script/KasRT.gs
+apps-script/Residents.gs
+apps-script/Agenda.gs
+apps-script/appsscript.json
+
+API GATEWAY CLOUDFLARE WORKER
+cloudflare-worker/worker.js
+cloudflare-worker/README.md

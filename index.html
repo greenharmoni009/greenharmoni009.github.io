@@ -1,1 +1,85 @@
-<h2>Hello World</h2>
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#155f3b">
+  <meta name="description" content="SIMARA - Sistem Manajemen Rukun Tetangga RT 009/RW 019 Green Harmoni.">
+  <title>SIMARA | RT 009 / RW 019</title>
+  <link rel="icon" type="image/webp" href="assets/img/logo.webp">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <div id="app">
+    <section id="auth-screen" class="auth-screen">
+      <div class="auth-card">
+        <div class="auth-logo-wrap"><img src="assets/img/logo.webp" alt="Logo Perumahan Green Harmoni" class="auth-logo"></div>
+        <div class="auth-brand">
+          <span class="eyebrow">RT 009 / RW 019</span>
+          <h1>SIMARA</h1>
+          <p>Sistem Manajemen Rukun Tetangga</p>
+          <small>Desa Lubang Buaya · Kecamatan Setu · Kabupaten Bekasi</small>
+        </div>
+        <form id="login-form" class="login-form">
+          <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username" placeholder="Masukkan username" autocomplete="username" required>
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" placeholder="Masukkan password" autocomplete="current-password" required>
+          </div>
+          <p id="login-error" class="error-message" role="alert"></p>
+          <button type="submit" id="login-button" class="btn btn-primary btn-block">Masuk ke SIMARA</button>
+        </form>
+        <div class="auth-footer">© <span id="current-year"></span> SIMARA · RT 009 / RW 019</div>
+      </div>
+    </section>
+
+    <div id="main-screen" class="app-layout" hidden>
+      <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-brand">
+          <img src="assets/img/logo.webp" alt="Logo SIMARA">
+          <div><strong>SIMARA</strong><small>RT 009 / RW 019</small></div>
+          <button id="sidebar-close" class="icon-button sidebar-close" type="button" aria-label="Tutup menu">×</button>
+        </div>
+        <nav class="sidebar-nav" aria-label="Navigasi utama">
+          <span class="nav-heading">MENU UTAMA</span>
+          <button class="nav-item active" type="button" data-page="dashboard"><span class="nav-icon">⌂</span><span>Dashboard</span></button>
+          <div class="nav-group">
+            <button class="nav-item nav-parent" type="button" data-menu-toggle="finance" aria-expanded="false"><span class="nav-icon">▤</span><span>Keuangan</span><span class="nav-chevron">⌄</span></button>
+            <div class="nav-submenu" id="finance-menu" hidden>
+              <button type="button" data-page="finance">Ringkasan Keuangan</button>
+              <button type="button" data-page="kas-rt">Kas RT</button>
+              <button type="button" data-page="kas-pamsimas">Kas Pamsimas</button>
+              <button type="button" data-page="kas-dkm">Kas DKM</button>
+            </div>
+          </div>
+          <button class="nav-item" type="button" data-page="residents"><span class="nav-icon">♙</span><span>Data Warga</span></button>
+          <button class="nav-item" type="button" data-page="organization"><span class="nav-icon">♧</span><span>Struktur Organisasi</span></button>
+          <button class="nav-item" type="button" data-page="calendar"><span class="nav-icon">▦</span><span>Kalender Kerja</span></button>
+          <button class="nav-item" type="button" data-page="assets"><span class="nav-icon">▣</span><span>Asset</span></button>
+        </nav>
+        <div class="sidebar-bottom">
+          <div class="sidebar-user"><div class="avatar" id="sidebar-avatar">S</div><div class="sidebar-user-copy"><strong id="sidebar-user-name">Pengguna</strong><small id="sidebar-user-role">Role</small></div></div>
+          <button id="logout-button" class="logout-button" type="button"><span>↪</span> Keluar Aplikasi</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <button id="sidebar-toggle" class="icon-button menu-toggle" type="button" aria-label="Buka menu">☰</button>
+          <div class="topbar-heading"><span class="eyebrow">PERUMAHAN GREEN HARMONI</span><h2 id="page-title">Dashboard</h2></div>
+          <div class="topbar-user"><div class="topbar-user-copy"><strong id="topbar-user-name">Pengguna</strong><small id="topbar-user-role">Role</small></div><div class="avatar avatar-small" id="topbar-avatar">S</div></div>
+        </header>
+        <section id="page-content" class="page-content" aria-live="polite"></section>
+      </main>
+    </div>
+
+    <div id="modal-root"></div>
+    <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+  </div>
+  <script type="module" src="assets/js/app.js"></script>
+</body>
+</html>
