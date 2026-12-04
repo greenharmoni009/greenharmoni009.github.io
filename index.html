@@ -46,20 +46,24 @@
         </div>
         <nav class="sidebar-nav" aria-label="Navigasi utama">
           <span class="nav-heading">MENU UTAMA</span>
-          <button class="nav-item active" type="button" data-page="dashboard"><span class="nav-icon">⌂</span><span>Dashboard</span></button>
+          <button class="nav-item active" type="button" data-page="dashboard" title="Dashboard"><span class="nav-icon">⌂</span><span>Dashboard</span></button>
           <div class="nav-group">
-            <button class="nav-item nav-parent" type="button" data-menu-toggle="finance" aria-expanded="false"><span class="nav-icon">▤</span><span>Keuangan</span><span class="nav-chevron">⌄</span></button>
+            <button class="nav-item nav-parent" type="button" data-menu-toggle="finance" aria-expanded="false" title="Keuangan"><span class="nav-icon">▤</span><span>Keuangan</span><span class="nav-chevron">⌄</span></button>
             <div class="nav-submenu" id="finance-menu" hidden>
               <button type="button" data-page="finance">Ringkasan Keuangan</button>
-              <button type="button" data-page="kas-rt">Kas RT</button>
-              <button type="button" data-page="kas-pamsimas">Kas Pamsimas</button>
-              <button type="button" data-page="kas-dkm">Kas DKM</button>
             </div>
           </div>
-          <button class="nav-item" type="button" data-page="residents"><span class="nav-icon">♙</span><span>Data Warga</span></button>
-          <button class="nav-item" type="button" data-page="organization"><span class="nav-icon">♧</span><span>Struktur Organisasi</span></button>
-          <button class="nav-item" type="button" data-page="calendar"><span class="nav-icon">▦</span><span>Kalender Kerja</span></button>
-          <button class="nav-item" type="button" data-page="assets"><span class="nav-icon">▣</span><span>Asset</span></button>
+          <div class="nav-group">
+            <button class="nav-item nav-parent" type="button" data-menu-toggle="kasrt" aria-expanded="false" title="Kas RT"><span class="nav-icon">▣</span><span>Kas RT</span><span class="nav-chevron">⌄</span></button>
+            <div class="nav-submenu" id="kasrt-menu" hidden>
+              <button type="button" data-page="kas-rt-finance">Keuangan Kas RT</button>
+              <button type="button" data-page="kas-rt-dues">Iuran Rutin Bulanan RT</button>
+            </div>
+          </div>
+          <button class="nav-item" type="button" data-page="residents" title="Data Warga"><span class="nav-icon">♙</span><span>Data Warga</span></button>
+          <button class="nav-item" type="button" data-page="organization" title="Struktur Organisasi"><span class="nav-icon">♧</span><span>Struktur Organisasi</span></button>
+          <button class="nav-item" type="button" data-page="calendar" title="Kalender Kerja"><span class="nav-icon">▦</span><span>Kalender Kerja</span></button>
+          <button class="nav-item" type="button" data-page="assets" title="Asset"><span class="nav-icon">▣</span><span>Asset</span></button>
         </nav>
         <div class="sidebar-bottom">
           <div class="sidebar-user"><div class="avatar" id="sidebar-avatar">S</div><div class="sidebar-user-copy"><strong id="sidebar-user-name">Pengguna</strong><small id="sidebar-user-role">Role</small></div></div>
@@ -69,7 +73,7 @@
 
       <main class="main-content">
         <header class="topbar">
-          <button id="sidebar-toggle" class="icon-button menu-toggle" type="button" aria-label="Buka menu">☰</button>
+          <button id="sidebar-toggle" class="icon-button menu-toggle" type="button" aria-label="Ciutkan sidebar" title="Ciutkan sidebar">☰</button>
           <div class="topbar-heading"><span class="eyebrow">PERUMAHAN GREEN HARMONI</span><h2 id="page-title">Dashboard</h2></div>
           <div class="topbar-user"><div class="topbar-user-copy"><strong id="topbar-user-name">Pengguna</strong><small id="topbar-user-role">Role</small></div><div class="avatar avatar-small" id="topbar-avatar">S</div></div>
         </header>
@@ -80,6 +84,7 @@
     <div id="modal-root"></div>
     <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <script type="module" src="assets/js/app.js"></script>
 </body>
 </html>
