@@ -35,7 +35,7 @@ export async function render(container) {
       <div class="age-card"><span>Usia belum diketahui</span><strong>${formatNumber(age.belumDiketahui)}</strong></div>
     </div>
 
-    <div class="dashboard-two-col">
+    <div class="dashboard-full-col">
       <section class="panel">
         <div class="panel-head"><div><h3>Cek status iuran bulan ini</h3><p>Hasil hanya ditampilkan setelah pencarian.</p></div></div>
         <form id="dash-dues-form" class="search-row">
