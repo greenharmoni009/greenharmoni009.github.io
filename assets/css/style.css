@@ -379,3 +379,47 @@ td { color: #34443a; }
   .dues-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .finance-report-toolbar { align-items: flex-start; }
 }
+
+/* SIMARA Revisi 2 - identitas visual Kas Pamsimas */
+.badge-info { background: #e8f3ff; color: #1d5d96; }
+.pamsimas-theme {
+  --green-950: #163b5c;
+  --green-900: #1d5d96;
+  --green-800: #2878b8;
+  --green-700: #398fce;
+  --green-100: #e6f3ff;
+  --green-50: #f2f8ff;
+}
+.pamsimas-theme .finance-card { border-color: #d8e9f7; }
+.pamsimas-theme .finance-card .balance { color: #1d5d96; }
+.pamsimas-theme .finance-card-dot { background: #65a7dc; }
+.pamsimas-theme .pamsimas-summary-iuran .finance-card-dot { background: #2f8fbd; }
+.pamsimas-theme .pamsimas-summary-general .finance-card-dot { background: #8bb8d9; }
+.pamsimas-theme .btn-primary,
+.modal-theme-pamsimas .btn-primary { background: #1d5d96; box-shadow: 0 5px 12px rgba(29,93,150,.15); }
+.pamsimas-theme .btn-primary:hover,
+.modal-theme-pamsimas .btn-primary:hover { background: #174d7d; }
+.pamsimas-theme .btn-secondary,
+.modal-theme-pamsimas .btn-secondary { color: #1d5d96; border-color: #cfe3f5; background: #f2f8ff; }
+.pamsimas-theme .btn-secondary:hover,
+.modal-theme-pamsimas .btn-secondary:hover { background: #e6f3ff; }
+.modal-theme-pamsimas .eyebrow { color: #398fce; }
+.modal-theme-pamsimas .form-group input:focus,
+.modal-theme-pamsimas .form-group select:focus,
+.modal-theme-pamsimas .form-group textarea:focus { border-color: #398fce; box-shadow: 0 0 0 3px rgba(57,143,206,.12); }
+.pms-detail-cell { min-width: 240px; max-width: 380px; font-size: 10px; color: #607487; }
+.pms-dues-toolbar .toolbar-left { align-items: flex-end; }
+.pms-period-control { min-width: 165px; }
+.pms-status-control { min-width: 145px; }
+.pms-search-control { min-width: min(280px, 70vw); }
+.pms-search-control .search-input { width: 100%; }
+.pms-dues-summary-card { border-color: #d8e9f7; }
+.pms-dues-summary-card strong { color: #1d5d96; }
+.pms-calculation-preview { min-height: 46px; display: flex; align-items: center; padding: 11px 13px; border: 1px solid #cfe3f5; border-radius: 11px; background: #f2f8ff; color: #1d5d96; font-size: 18px; font-weight: 800; }
+#pms-meter-fields { grid-column: 1 / -1; }
+#pms-meter-fields .form-group { min-width: 0; }
+@media (max-width: 760px) {
+  .pms-dues-toolbar .toolbar-left { align-items: stretch; }
+  .pms-period-control, .pms-status-control, .pms-search-control { width: 100%; min-width: 0; }
+  .pms-detail-cell { min-width: 220px; }
+}
