@@ -17,6 +17,8 @@ export async function render(container) {
     apiRequest('getFinanceTransactions', { book: 'all', type: 'all', period: 'all', limit: 5000 })
   ]);
 
+  const overall = summary.overall || { in: summary.kas_rt.in + summary.kas_pamsimas.in + summary.kas_dkm.in, out: summary.kas_rt.out + summary.kas_pamsimas.out + summary.kas_dkm.out, balance: summary.kas_rt.balance + summary.kas_pamsimas.balance + summary.kas_dkm.balance };
+
   container.innerHTML = `
     <div class="page-head">
       <div><h3>Ringkasan Keuangan</h3><p>Posisi saldo dan riwayat transaksi dari Kas RT, Kas Pamsimas, dan Kas DKM.</p></div>
@@ -24,13 +26,13 @@ export async function render(container) {
 
     <article class="finance-total-card">
       <div>
-        <span class="finance-total-label">Total Saldo Akhir Kas RT</span>
-        <strong>${formatCurrency(summary.kas_rt.balance)}</strong>
-        <small>Akumulasi pemasukan dikurangi pengeluaran pada buku Kas RT.</small>
+        <span class="finance-total-label">Total Saldo Keseluruhan Kas</span>
+        <strong>${formatCurrency(overall.balance)}</strong>
+        <small>Gabungan saldo akhir Kas RT, Kas Pamsimas, dan Kas DKM.</small>
       </div>
       <div class="finance-total-meta">
-        <span>Pemasukan <strong>${formatCurrency(summary.kas_rt.in)}</strong></span>
-        <span>Pengeluaran <strong>${formatCurrency(summary.kas_rt.out)}</strong></span>
+        <span>Total Pemasukan <strong>${formatCurrency(overall.in)}</strong></span>
+        <span>Total Pengeluaran <strong>${formatCurrency(overall.out)}</strong></span>
       </div>
     </article>
 
