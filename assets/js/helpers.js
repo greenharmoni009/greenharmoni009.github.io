@@ -69,6 +69,88 @@ export function closeModal() {
   if (root) root.innerHTML = '';
 }
 
+
+export async function confirmAction({ title = 'Konfirmasi tindakan', text = 'Apakah kamu yakin ingin melanjutkan?', confirmText = 'Ya, lanjutkan', cancelText = 'Batal', icon = 'warning' } = {}) {
+  if (!window.Swal || typeof window.Swal.fire !== 'function') {
+    showToast('Dialog konfirmasi belum termuat. Muat ulang halaman lalu coba kembali.', 'error');
+    return false;
+  }
+  const result = await window.Swal.fire({
+    title,
+    text,
+    icon,
+    showCancelButton: true,
+    confirmButtonText: confirmText,
+    cancelButtonText: cancelText,
+    reverseButtons: true,
+    focusCancel: true,
+    buttonsStyling: false,
+    customClass: {
+      popup: 'simara-swal-popup',
+      title: 'simara-swal-title',
+      htmlContainer: 'simara-swal-text',
+      confirmButton: 'btn btn-primary simara-swal-confirm',
+      cancelButton: 'btn btn-outline simara-swal-cancel'
+    }
+  });
+  return Boolean(result.isConfirmed);
+}
+
+export function downloadExcelReport(filename, sheetName, report) {
+  const xmlEscape = (value) => String(value === null || value === undefined ? '' : value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  const cell = (value, style = 'Cell', numeric = false, mergeAcross = null) => {
+    const merge = mergeAcross === null ? '' : ` ss:MergeAcross="${mergeAcross}"`;
+    return `<Cell ss:StyleID="${style}"${merge}><Data ss:Type="${numeric ? 'Number' : 'String'}">${xmlEscape(value)}</Data></Cell>`;
+  };
+  const columns = (report.headers || []).map(() => '<Column ss:AutoFitWidth="1" ss:Width="105"/>').join('');
+  const colCount = Math.max((report.headers || []).length, 1);
+  const summaryRows = (report.summary || []).map((item) => {
+    const numeric = typeof item.value === 'number' && Number.isFinite(item.value);
+    const style = numeric ? (item.currency ? 'SummaryCurrency' : 'SummaryNumber') : 'SummaryValue';
+    return `<Row>${cell(item.label, 'SummaryLabel')}${cell(item.value, style, numeric)}</Row>`;
+  }).join('');
+  const headerRow = `<Row ss:AutoFitHeight="1">${(report.headers || []).map((value) => cell(value, 'Header')).join('')}</Row>`;
+  const dataRows = (report.rows || []).map((row, rowIndex) => `<Row ss:AutoFitHeight="1">${row.map((value, columnIndex) => {
+    const isCurrency = (report.currencyColumns || []).includes(columnIndex);
+    const isNumber = typeof value === 'number' && Number.isFinite(value);
+    const style = isCurrency ? (rowIndex % 2 ? 'CurrencyAlt' : 'Currency') : (rowIndex % 2 ? 'CellAlt' : 'Cell');
+    return cell(value, style, isNumber);
+  }).join('')}</Row>`).join('');
+  const mergeTitle = Math.max(colCount - 1, 0);
+  const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>` +
+    `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">` +
+    `<Styles>` +
+      `<Style ss:ID="Default" ss:Name="Normal"><Alignment ss:Vertical="Center"/><Font ss:FontName="Aptos" ss:Size="10" ss:Color="#24352B"/></Style>` +
+      `<Style ss:ID="Title"><Font ss:FontName="Aptos Display" ss:Size="17" ss:Bold="1" ss:Color="#155F3B"/><Alignment ss:Vertical="Center"/></Style>` +
+      `<Style ss:ID="Subtitle"><Font ss:Size="9" ss:Color="#718078"/><Alignment ss:Vertical="Center"/></Style>` +
+      `<Style ss:ID="SummaryLabel"><Font ss:Bold="1" ss:Color="#155F3B"/><Interior ss:Color="#EAF3EC" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#D8E5DB"/></Borders></Style>` +
+      `<Style ss:ID="SummaryValue"><Font ss:Bold="1" ss:Color="#1C2A22"/><Interior ss:Color="#F5F8F5" ss:Pattern="Solid"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#D8E5DB"/></Borders></Style>` +
+      `<Style ss:ID="SummaryNumber" ss:Parent="SummaryValue"><NumberFormat ss:Format="#,##0"/></Style>` +
+      `<Style ss:ID="SummaryCurrency" ss:Parent="SummaryValue"><NumberFormat ss:Format="&quot;Rp&quot; #,##0"/></Style>` +
+      `<Style ss:ID="Header"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#155F3B" ss:Pattern="Solid"/><Alignment ss:Vertical="Center"/><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#155F3B"/></Borders></Style>` +
+      `<Style ss:ID="Cell"><Borders><Border ss:Position="Bottom" ss:LineStyle="Continuous" ss:Color="#E5EBE6"/></Borders><Alignment ss:Vertical="Center"/></Style>` +
+      `<Style ss:ID="CellAlt" ss:Parent="Cell"><Interior ss:Color="#F6F9F6" ss:Pattern="Solid"/></Style>` +
+      `<Style ss:ID="Currency" ss:Parent="Cell"><NumberFormat ss:Format="&quot;Rp&quot; #,##0"/></Style>` +
+      `<Style ss:ID="CurrencyAlt" ss:Parent="CellAlt"><NumberFormat ss:Format="&quot;Rp&quot; #,##0"/></Style>` +
+    `</Styles>` +
+    `<Worksheet ss:Name="${xmlEscape(String(sheetName || 'SIMARA').slice(0, 31))}"><Table>${columns}` +
+    `<Row ss:Height="29">${cell(report.title || 'Laporan SIMARA', 'Title', false, mergeTitle)}</Row>` +
+    `<Row>${cell(report.subtitle || '', 'Subtitle', false, mergeTitle)}</Row>` +
+    `<Row/>${summaryRows}<Row/>${headerRow}${dataRows}` +
+    `</Table><WorksheetOptions xmlns="urn:schemas-microsoft-com:office:excel"><FreezePanes/><FrozenNoSplit/><SplitHorizontal>${(report.summary || []).length + 5}</SplitHorizontal><TopRowBottomPane>${(report.summary || []).length + 5}</TopRowBottomPane><ActivePane>2</ActivePane></WorksheetOptions></Worksheet></Workbook>`;
+  const blob = new Blob(['\uFEFF', xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename.endsWith('.xls') ? filename : `${filename}.xls`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 export function downloadCSV(filename, rows) {
   const csv = rows.map((row) => row.map((value) => {
     const text = String(value === null || value === undefined ? '' : value).replace(/"/g, '""');
@@ -109,18 +191,17 @@ export function downloadExcel(filename, sheetName, rows) {
 }
 
 export function printDocument(title, contentHTML) {
-  const win = window.open('', '_blank', 'width=1000,height=750');
+  const win = window.open('', '_blank', 'width=1100,height=800');
   if (!win) {
     showToast('Izinkan pop-up browser untuk mencetak laporan.', 'error');
     return;
   }
   win.document.open();
-  win.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>${escapeHTML(title)}</title>
+  win.document.write(`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escapeHTML(title)}</title>
     <style>
-      body{font-family:Arial,sans-serif;color:#17231c;padding:24px;font-size:12px}h1{font-size:20px;margin:0 0 5px}p{color:#526158;margin:0 0 18px}.report-meta{margin-bottom:18px;color:#526158}
-      table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5ce;padding:8px;text-align:left;vertical-align:top}th{background:#edf3ee} .right{text-align:right}.summary{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}.summary div{border:1px solid #d8e0da;padding:10px;min-width:150px;border-radius:6px}.summary strong{display:block;margin-top:4px}
-      @media print{body{padding:0}button{display:none}}
-    </style></head><body>${contentHTML}<script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script></body></html>`);
+      *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;color:#1c2a22;margin:0;padding:28px;background:#fff;font-size:11px;line-height:1.45}.report-shell{max-width:1200px;margin:0 auto}.report-header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:16px;border-bottom:3px solid #155f3b;margin-bottom:18px}.report-brand{font-size:10px;color:#627168;font-weight:700;letter-spacing:.08em;text-transform:uppercase}.report-header h1{font-size:23px;color:#155f3b;margin:5px 0 4px}.report-header p{font-size:10px;color:#64746a;margin:0}.report-stamp{text-align:right;color:#6c7a70;font-size:9px;white-space:nowrap}.report-section-title{font-size:13px;margin:20px 0 9px;color:#155f3b}.report-summary-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0 20px}.report-summary-card{border:1px solid #dce6de;border-radius:8px;padding:10px 12px;background:#f8fbf8}.report-summary-card span{display:block;color:#6b7b70;font-size:9px}.report-summary-card strong{display:block;margin-top:5px;font-size:14px;color:#1c2a22}.report-filter{padding:9px 11px;border:1px solid #e0e8e2;border-radius:7px;background:#fafcfb;color:#5e6e63;margin:12px 0}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:9px}th,td{border:1px solid #dfe7e1;padding:8px 9px;text-align:left;vertical-align:top}th{background:#155f3b;color:#fff;font-size:8px;text-transform:uppercase;letter-spacing:.04em}tbody tr:nth-child(even){background:#f6f9f6}.report-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:9px}.report-table th,.report-table td{border:1px solid #dfe7e1;padding:8px 9px;text-align:left;vertical-align:top}.report-table th{background:#155f3b;color:#fff;font-size:8px;text-transform:uppercase;letter-spacing:.04em}.report-table tbody tr:nth-child(even){background:#f6f9f6}.report-table .right{text-align:right}.report-footer{display:flex;justify-content:space-between;gap:16px;border-top:1px solid #dce5de;margin-top:24px;padding-top:10px;color:#7b887f;font-size:8px}.summary{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}.summary>div{border:1px solid #dce6de;padding:10px;min-width:150px;border-radius:7px;background:#f8fbf8}.summary strong{display:block;margin-top:4px}.badge{display:inline-block;padding:3px 6px;border-radius:20px;background:#eaf3ec;color:#155f3b}.text-right{text-align:right}
+      @page{size:A4 landscape;margin:12mm}@media print{body{padding:0}.report-shell{max-width:none}.no-print{display:none!important}thead{display:table-header-group}tr{break-inside:avoid}}
+    </style></head><body>${contentHTML}<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>`);
   win.document.close();
 }
 
@@ -133,7 +214,7 @@ export function tableEmpty(colspan, message = 'Belum ada data.') {
 }
 
 export function roleLabel(role) {
-  const labels = { superadmin: 'Superadmin', admin_kas_rt: 'Admin Kas RT' };
+  const labels = { superadmin: 'Superadmin', admin_kas_rt: 'Admin Kas RT', warga: 'Warga · Lihat Saja' };
   return labels[role] || role || 'Pengguna';
 }
 
