@@ -97,7 +97,7 @@ export async function render(container) {
 
 function renderDuesResults(items) {
   if (!items.length) return emptyState('Data iuran tidak ditemukan untuk pencarian tersebut.');
-  return `<div class="table-wrap results-table"><table><thead><tr><th>Blok Rumah</th><th>Nama</th><th>Status</th></tr></thead><tbody>${items.map((item) => `<tr><td>${escapeHTML(item.block)}</td><td class="text-strong">${escapeHTML(item.name)}</td><td><span class="badge ${item.status === 'Sudah Bayar' ? 'badge-success' : 'badge-warning'}">${escapeHTML(item.status)}</span></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-wrap results-table"><table><thead><tr><th>Sumber Iuran</th><th>Blok Rumah</th><th>Nama</th><th>Status</th></tr></thead><tbody>${items.map((item) => `<tr><td><span class="source-chip">${escapeHTML(item.source || 'Kas RT')}</span></td><td>${escapeHTML(item.block)}</td><td class="text-strong">${escapeHTML(item.name)}</td><td><span class="badge ${item.status === 'Sudah Bayar' ? 'badge-success' : 'badge-warning'}">${escapeHTML(item.status)}</span></td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function renderResidentResults(items) {
