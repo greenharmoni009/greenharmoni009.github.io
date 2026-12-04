@@ -1,5 +1,5 @@
 import { apiRequest } from '../api.js';
-import { escapeHTML, formatDate, formatNumber, downloadExcel, printDocument, showModal, closeModal, showToast, emptyState, setButtonLoading, todayISO } from '../helpers.js';
+import { escapeHTML, formatDate, formatNumber, downloadExcel, printDocument, showModal, closeModal, showToast, emptyState, setButtonLoading, todayISO, confirmAction } from '../helpers.js';
 
 const fields = [
   ['Blok_No_Rumah', 'Blok / Nomor Rumah', 'text', true],
@@ -181,7 +181,8 @@ async function openResidentForm(id, onSaved) {
 }
 
 async function removeResident(id, onDeleted) {
-  if (!window.confirm('Hapus data warga ini? Tindakan ini tidak dapat dibatalkan.')) return;
+  const confirmed = await confirmAction({ title: 'Hapus Data Warga?', text: 'Data warga yang dihapus tidak dapat dipulihkan.', confirmText: 'Ya, hapus data' });
+  if (!confirmed) return;
   try {
     const result = await apiRequest('deleteResident', { id });
     showToast(`Data ${result.name || 'warga'} berhasil dihapus.`);
