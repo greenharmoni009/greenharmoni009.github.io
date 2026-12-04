@@ -1,18 +1,22 @@
 import { login, logout, restoreSession, clearSession } from './auth.js';
-import { roleLabel, showToast } from './helpers.js';
+import { roleLabel, showToast, escapeHTML } from './helpers.js';
 
 const pageTitles = {
-  dashboard: 'Dashboard', finance: 'Keuangan', 'kas-rt': 'Kas RT',
-  'kas-pamsimas': 'Kas Pamsimas', 'kas-dkm': 'Kas DKM', residents: 'Data Warga',
-  organization: 'Struktur Organisasi', calendar: 'Kalender Kerja', assets: 'Asset'
+  dashboard: 'Dashboard',
+  finance: 'Ringkasan Keuangan',
+  'kas-rt-finance': 'Keuangan Kas RT',
+  'kas-rt-dues': 'Iuran Rutin Bulanan RT',
+  residents: 'Data Warga',
+  organization: 'Struktur Organisasi',
+  calendar: 'Kalender Kerja',
+  assets: 'Asset'
 };
 
 const pageModules = {
   dashboard: () => import('./modules/dashboard.js'),
   finance: () => import('./modules/finance.js'),
-  'kas-pamsimas': () => import('./modules/finance.js'),
-  'kas-dkm': () => import('./modules/finance.js'),
-  'kas-rt': () => import('./modules/kas-rt.js'),
+  'kas-rt-finance': () => import('./modules/kas-rt-finance.js'),
+  'kas-rt-dues': () => import('./modules/kas-rt.js'),
   residents: () => import('./modules/residents.js'),
   calendar: () => import('./modules/calendar.js'),
   organization: () => import('./modules/placeholder.js'),
@@ -26,6 +30,7 @@ let pageLoadSequence = 0;
 const authScreen = document.getElementById('auth-screen');
 const mainScreen = document.getElementById('main-screen');
 const pageContent = document.getElementById('page-content');
+const appLayout = mainScreen;
 
 function setAuthVisible(isAuthenticated) {
   authScreen.hidden = isAuthenticated;
@@ -44,14 +49,60 @@ function updateUserInterface(user) {
   document.getElementById('topbar-avatar').textContent = initial;
 }
 
+function isMobileLayout() {
+  return window.matchMedia('(max-width: 760px)').matches;
+}
+
+function updateSidebarToggleLabel() {
+  const toggle = document.getElementById('sidebar-toggle');
+  const label = isMobileLayout()
+    ? (document.getElementById('sidebar').classList.contains('sidebar-open') ? 'Tutup menu' : 'Buka menu')
+    : (appLayout.classList.contains('sidebar-collapsed') ? 'Perbesar sidebar' : 'Ciutkan sidebar');
+  toggle.setAttribute('aria-label', label);
+  toggle.title = label;
+}
+
 function closeSidebar() {
   document.getElementById('sidebar').classList.remove('sidebar-open');
   document.getElementById('sidebar-backdrop').classList.remove('backdrop-visible');
+  updateSidebarToggleLabel();
 }
 
 function openSidebar() {
   document.getElementById('sidebar').classList.add('sidebar-open');
   document.getElementById('sidebar-backdrop').classList.add('backdrop-visible');
+  updateSidebarToggleLabel();
+}
+
+function toggleSidebar() {
+  const toggle = document.getElementById('sidebar-toggle');
+  if (isMobileLayout()) {
+    const isOpen = document.getElementById('sidebar').classList.contains('sidebar-open');
+    if (isOpen) closeSidebar();
+    else openSidebar();
+    updateSidebarToggleLabel();
+    return;
+  }
+
+  const collapsed = appLayout.classList.toggle('sidebar-collapsed');
+  try { localStorage.setItem('simara_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_error) { /* storage may be unavailable */ }
+  updateSidebarToggleLabel();
+}
+
+function setActiveNavigation(page) {
+  document.querySelectorAll('[data-page]').forEach((button) => {
+    button.classList.toggle('active', button.dataset.page === page);
+  });
+
+  const activeGroup = page === 'finance' ? 'finance' : page.startsWith('kas-rt-') ? 'kasrt' : '';
+  document.querySelectorAll('[data-menu-toggle]').forEach((button) => {
+    const group = button.dataset.menuToggle;
+    const menu = document.getElementById(`${group}-menu`);
+    const shouldOpen = group === activeGroup;
+    if (menu) menu.hidden = !shouldOpen;
+    button.setAttribute('aria-expanded', String(shouldOpen));
+    button.classList.toggle('nav-parent-active', shouldOpen);
+  });
 }
 
 async function renderPage(page) {
@@ -59,33 +110,18 @@ async function renderPage(page) {
   currentPage = page;
   const sequence = ++pageLoadSequence;
   document.getElementById('page-title').textContent = pageTitles[page] || 'SIMARA';
-  document.querySelectorAll('[data-page]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.page === page);
-  });
-  if (['kas-pamsimas', 'kas-dkm', 'kas-rt', 'finance'].includes(page)) {
-    document.querySelector('[data-menu-toggle="finance"]')?.classList.add('nav-parent-active');
-    document.getElementById('finance-menu').hidden = false;
-    document.querySelector('[data-menu-toggle="finance"]')?.setAttribute('aria-expanded', 'true');
-  }
-  closeSidebar();
+  setActiveNavigation(page);
+  if (isMobileLayout()) closeSidebar();
   pageContent.innerHTML = '<div class="page-loading"><span class="spinner"></span><p>Memuat data...</p></div>';
   try {
     const module = await pageModules[page]();
     if (sequence !== pageLoadSequence) return;
-    if (page === 'finance' || page === 'kas-pamsimas' || page === 'kas-dkm') {
-      await module.render(pageContent, { user: currentUser, page });
-    } else {
-      await module.render(pageContent, { user: currentUser, page });
-    }
+    await module.render(pageContent, { user: currentUser, page });
   } catch (error) {
     if (sequence !== pageLoadSequence) return;
-    pageContent.innerHTML = `<div class="error-panel"><strong>Halaman tidak dapat dimuat</strong><p>${escapeText(error.message)}</p><button class="btn btn-secondary" id="retry-page">Coba lagi</button></div>`;
+    pageContent.innerHTML = `<div class="error-panel"><strong>Halaman tidak dapat dimuat</strong><p>${escapeHTML(error.message)}</p><button class="btn btn-secondary" id="retry-page">Coba lagi</button></div>`;
     document.getElementById('retry-page')?.addEventListener('click', () => renderPage(currentPage));
   }
-}
-
-function escapeText(value) {
-  return String(value || '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 }
 
 async function startApp(user) {
@@ -103,6 +139,13 @@ function showLoginError(message) {
 
 function bindEvents() {
   document.getElementById('current-year').textContent = new Date().getFullYear();
+  if (!isMobileLayout()) {
+    try {
+      if (localStorage.getItem('simara_sidebar_collapsed') === '1') appLayout.classList.add('sidebar-collapsed');
+    } catch (_error) { /* storage may be unavailable */ }
+  }
+  updateSidebarToggleLabel();
+
   document.getElementById('login-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = document.getElementById('login-button');
@@ -140,6 +183,10 @@ function bindEvents() {
 
   document.querySelectorAll('[data-menu-toggle]').forEach((button) => {
     button.addEventListener('click', () => {
+      if (!isMobileLayout() && appLayout.classList.contains('sidebar-collapsed')) {
+        appLayout.classList.remove('sidebar-collapsed');
+        try { localStorage.setItem('simara_sidebar_collapsed', '0'); } catch (_error) { /* storage may be unavailable */ }
+      }
       const menu = document.getElementById(`${button.dataset.menuToggle}-menu`);
       const willOpen = menu.hidden;
       menu.hidden = !willOpen;
@@ -153,9 +200,15 @@ function bindEvents() {
     if (page) renderPage(page);
   });
 
-  document.getElementById('sidebar-toggle').addEventListener('click', openSidebar);
+  document.getElementById('sidebar-toggle').addEventListener('click', toggleSidebar);
   document.getElementById('sidebar-close').addEventListener('click', closeSidebar);
   document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
+
+  window.addEventListener('resize', () => {
+    if (!isMobileLayout()) closeSidebar();
+    else appLayout.classList.remove('sidebar-collapsed');
+    updateSidebarToggleLabel();
+  });
 
   window.addEventListener('simara:session-expired', () => {
     currentUser = null;
