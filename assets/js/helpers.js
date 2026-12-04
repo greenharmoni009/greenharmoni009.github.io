@@ -46,7 +46,7 @@ export function showModal(title, bodyHTML, options = {}) {
   const root = document.getElementById('modal-root');
   root.innerHTML = `
     <div class="modal-backdrop" data-modal-close="true">
-      <section class="modal-card ${options.wide ? 'modal-wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <section class="modal-card ${options.wide ? 'modal-wide' : ''} ${options.theme === 'pamsimas' ? 'modal-theme-pamsimas' : ''}" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <header class="modal-header">
           <div><span class="eyebrow">SIMARA</span><h3 id="modal-title">${escapeHTML(title)}</h3></div>
           <button type="button" class="icon-button modal-close" data-modal-close="true" aria-label="Tutup">×</button>
@@ -214,7 +214,7 @@ export function tableEmpty(colspan, message = 'Belum ada data.') {
 }
 
 export function roleLabel(role) {
-  const labels = { superadmin: 'Superadmin', admin_kas_rt: 'Admin Kas RT', warga: 'Warga · Lihat Saja' };
+  const labels = { superadmin: 'Superadmin', admin_kas_rt: 'Admin Kas RT', admin_kas_pamsimas: 'Admin Kas Pamsimas', warga: 'Warga · Lihat Saja' };
   return labels[role] || role || 'Pengguna';
 }
 
