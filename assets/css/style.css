@@ -423,3 +423,66 @@ td { color: #34443a; }
   .pms-period-control, .pms-status-control, .pms-search-control { width: 100%; min-width: 0; }
   .pms-detail-cell { min-width: 220px; }
 }
+
+/* SIMARA Revisi 3 - Kas DKM, inventaris, ronda, dan rincian transaksi. */
+.dkm-theme { --dkm-900: #67512b; --dkm-700: #94733b; --dkm-100: #f7f1e5; }
+.dkm-theme .dkm-card { border-color: #e8dfcd; background: linear-gradient(145deg, #fff, #fcfaf5); }
+.dkm-theme .dkm-card .balance { color: var(--dkm-900); }
+.dkm-theme .dkm-card .finance-card-dot { background: #c5a45f; }
+.dkm-theme .dkm-primary { background: var(--dkm-900); box-shadow: 0 5px 12px rgba(103,81,43,.14); }
+.dkm-theme .dkm-primary:hover { background: #554221; }
+.dkm-report-header { border-color: #94733b; }
+.dkm-report-header h1, .dkm-report-title { color: #67512b; }
+
+.rt-component-panel { margin-bottom: 18px; }
+.rt-component-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.rt-component-item { display: flex; flex-direction: column; justify-content: space-between; min-height: 78px; padding: 12px 13px; border: 1px solid #e0e9e2; border-radius: 12px; background: #f9fcf9; }
+.rt-component-item span { color: var(--muted); font-size: 10px; }
+.rt-component-item strong { margin-top: 7px; color: var(--green-900); font-size: 14px; }
+.fee-breakdown-list { display: grid; gap: 4px; min-width: 180px; margin: 0; padding: 0; list-style: none; white-space: normal; }
+.fee-breakdown-list li { display: flex; justify-content: space-between; gap: 12px; color: #5c6c60; font-size: 10px; }
+.fee-breakdown-list li strong { color: #26392d; white-space: nowrap; }
+
+.pms-view-button { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid #d7e7f4; border-radius: 10px; background: #f2f8fd; color: #1d5d96; }
+.pms-view-button:hover { background: #e6f2fc; border-color: #a9cce8; }
+.pms-view-button svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pms-detail-overview, .pms-ledger-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-bottom: 15px; }
+.pms-detail-overview > div, .pms-ledger-detail-grid > div { display: grid; gap: 4px; padding: 11px 12px; border: 1px solid #e0edf7; border-radius: 11px; background: #f7fbff; }
+.pms-detail-overview span, .pms-ledger-detail-grid span { color: #6c879d; font-size: 9px; }
+.pms-detail-overview strong, .pms-ledger-detail-grid b { color: #234a68; font-size: 11px; overflow-wrap: anywhere; }
+.pms-ledger-detail-grid .full { grid-column: 1 / -1; }
+.pms-detail-card { margin-top: 11px; padding: 15px; border: 1px solid #dceaf6; border-radius: 14px; background: linear-gradient(145deg, #fff, #f7fbff); }
+.pms-detail-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin-bottom: 13px; }
+.pms-detail-card-head h4 { margin: 3px 0 0; color: #1d5d96; font-size: 13px; }
+.pms-detail-card-head > strong { color: #1d5d96; font-size: 16px; white-space: nowrap; }
+.pms-detail-eyebrow { color: #7a9ab4; font-size: 8px; font-weight: 800; letter-spacing: .1em; }
+.pms-meter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pms-meter-grid > div { display: grid; gap: 4px; padding: 9px; border-radius: 9px; background: #edf6fd; }
+.pms-meter-grid span { color: #7893a9; font-size: 9px; }
+.pms-meter-grid b { color: #234a68; font-size: 11px; }
+.pms-detail-formula { margin-top: 12px; padding: 10px 12px; border-radius: 9px; background: #e8f3fc; color: #37688e; font-size: 11px; }
+.pms-detail-formula strong { color: #174e7c; }
+.pms-detail-flat-note { margin: 0; color: #617d93; font-size: 11px; }
+.pms-detail-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 12px; color: #6c879d; font-size: 10px; }
+.pms-detail-meta b { color: #234a68; }
+.pms-ledger-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 15px; margin-bottom: 12px; border: 1px solid #dceaf6; border-radius: 12px; background: #f3f9fe; color: #557c9d; font-size: 10px; }
+.pms-ledger-detail-head strong { color: #1d5d96; font-size: 18px; }
+
+.asset-summary .dues-summary-card, .ronda-summary .dues-summary-card { min-height: 84px; }
+.asset-summary .dues-summary-card strong, .ronda-summary .dues-summary-card strong { font-size: 19px; }
+.dkm-summary { grid-template-columns: minmax(0, 1fr); }
+.dkm-card-balance { min-height: 125px; }
+
+@media (max-width: 1000px) {
+  .rt-component-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .rt-component-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pms-detail-overview, .pms-ledger-detail-grid { grid-template-columns: 1fr; }
+  .pms-meter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pms-ledger-detail-grid .full { grid-column: auto; }
+}
+@media (max-width: 420px) {
+  .rt-component-grid { grid-template-columns: 1fr; }
+  .pms-detail-card-head { flex-direction: column; }
+}
