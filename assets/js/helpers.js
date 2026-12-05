@@ -214,8 +214,30 @@ export function tableEmpty(colspan, message = 'Belum ada data.') {
 }
 
 export function roleLabel(role) {
-  const labels = { superadmin: 'Superadmin', admin_kas_rt: 'Admin Kas RT', admin_kas_pamsimas: 'Admin Kas Pamsimas', warga: 'Warga · Lihat Saja' };
+  const labels = {
+    ketua_rt: 'Ketua RT · Akses Penuh',
+    admin_sekretaris: 'Sekretaris',
+    admin_bendahara: 'Bendahara · Kas RT',
+    admin_pamsimas: 'Pengurus Pamsimas',
+    admin_dkm: 'Pengurus DKM',
+    warga: 'Warga · Lihat Saja',
+    superadmin: 'Ketua RT · Akses Penuh',
+    admin_kas_rt: 'Bendahara · Kas RT',
+    admin_kas_pamsimas: 'Pengurus Pamsimas'
+  };
   return labels[role] || role || 'Pengguna';
+}
+
+export function canEditModule(user, module) {
+  const role = user?.role;
+  if (role === 'ketua_rt' || role === 'superadmin') return true;
+  const permissions = {
+    admin_sekretaris: ['residents', 'organization', 'calendar', 'assets', 'tata_tertib', 'ronda'],
+    admin_bendahara: ['kas_rt'],
+    admin_pamsimas: ['kas_pamsimas'],
+    admin_dkm: ['kas_dkm']
+  };
+  return (permissions[role] || []).includes(module);
 }
 
 export function setButtonLoading(button, loading, label = 'Memproses...') {
