@@ -1,5 +1,5 @@
 import { apiRequest } from '../api.js';
-import { escapeHTML, formatDate, formatNumber, downloadExcel, printDocument, showModal, closeModal, showToast, emptyState, setButtonLoading, todayISO, confirmAction } from '../helpers.js';
+import { canEditModule, escapeHTML, formatDate, formatNumber, downloadExcel, printDocument, showModal, closeModal, showToast, emptyState, setButtonLoading, todayISO, confirmAction } from '../helpers.js';
 
 const fields = [
   ['Blok_No_Rumah', 'Blok / Nomor Rumah', 'text', true],
@@ -21,7 +21,7 @@ const fields = [
 ];
 
 export async function render(container, context) {
-  const canEdit = context.user?.role === 'superadmin';
+  const canEdit = canEditModule(context.user, 'residents');
   container.innerHTML = `
     <div class="page-head"><div><h3>Data warga RT 009 / RW 019</h3><p>Database warga. Usia dihitung otomatis berdasarkan tanggal saat data diakses.</p></div><div class="page-actions">${canEdit ? '<button class="btn btn-primary" id="add-resident">+ Tambah Warga</button>' : ''}</div></div>
     <section class="panel">
