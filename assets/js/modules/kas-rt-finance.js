@@ -1,4 +1,5 @@
 import { apiRequest } from '../api.js';
+import { canEditModule } from '../helpers.js';
 import {
   escapeHTML, formatCurrency, formatDate, downloadExcelReport,
   printDocument, showModal, closeModal, showToast, emptyState,
@@ -6,7 +7,7 @@ import {
 } from '../helpers.js';
 
 export async function render(container, context) {
-  const canManage = ['superadmin', 'admin_kas_rt'].includes(context.user?.role);
+  const canManage = canEditModule(context.user, 'kas_rt');
   const initial = await apiRequest('getKasRTTransactions', { period: 'all', kind: 'all', type: 'all', limit: 5000 });
 
   container.innerHTML = `
@@ -20,6 +21,7 @@ export async function render(container, context) {
       ${renderSummaryCard('Saldo Transaksi Iuran', initial.summary.iuran, 'iuran')}
       ${renderSummaryCard('Saldo Transaksi General', initial.summary.general, 'general')}
     </div>
+    <section class="panel rt-component-panel"><div class="panel-head"><div><h3>Rincian Pemasukan Iuran RT</h3><p>Akumulasi seluruh periode berdasarkan rincian nominal transaksi pembayaran.</p></div></div><div class="rt-component-grid" id="rt-component-grid">${renderComponentTotals(initial.summary.components || [])}</div></section>
 
     <section class="panel finance-ledger-panel">
       <div class="panel-head"><div><h3>Riwayat Keuangan Kas RT</h3><p>Seluruh transaksi iuran dan transaksi umum dari sheet Kas_RT.</p></div><span class="badge badge-neutral" id="kasrt-ledger-count">${initial.total || 0} transaksi</span></div>
@@ -43,6 +45,7 @@ export async function render(container, context) {
   });
 
   let transactions = initial.items || [];
+  let componentTotals = initial.summary.components || [];
   let activeFilters = { period: 'all', kind: 'all', type: 'all', q: '' };
   const load = async () => {
     const target = document.getElementById('kasrt-ledger-table');
@@ -55,8 +58,10 @@ export async function render(container, context) {
     };
     const result = await apiRequest('getKasRTTransactions', { ...activeFilters, limit: 5000 });
     transactions = result.items || [];
+    componentTotals = result.summary?.components || [];
     document.getElementById('kasrt-ledger-count').textContent = `${result.total || 0} transaksi`;
     document.getElementById('kasrt-filter-caption').textContent = filterCaption(activeFilters);
+    document.getElementById('rt-component-grid').innerHTML = renderComponentTotals(result.summary?.components || []);
     target.innerHTML = renderRows(transactions);
   };
 
@@ -68,8 +73,8 @@ export async function render(container, context) {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => load().catch((error) => showToast(error.message, 'error')), 250);
   });
-  document.getElementById('kasrt-ledger-export').addEventListener('click', () => exportReport(transactions, activeFilters));
-  document.getElementById('kasrt-ledger-print').addEventListener('click', () => printReport(transactions, activeFilters));
+  document.getElementById('kasrt-ledger-export').addEventListener('click', () => exportReport(transactions, activeFilters, componentTotals));
+  document.getElementById('kasrt-ledger-print').addEventListener('click', () => printReport(transactions, activeFilters, componentTotals));
   document.getElementById('kasrt-ledger-table').innerHTML = renderRows(transactions);
 
   if (canManage) {
@@ -97,8 +102,18 @@ function renderRows(items) {
       <td><span class="badge ${item.type === 'IN' ? 'badge-success' : 'badge-danger'}">${escapeHTML(item.type)}</span></td>
       <td class="text-right text-strong">${formatCurrency(item.amount)}</td>
       <td>${escapeHTML(item.description || '-')}</td>
-      <td>${escapeHTML(item.detail || '-')}</td>
+      <td>${renderFeeBreakdown(item)}</td>
     </tr>`).join('')}</tbody></table></div>`;
+}
+
+function renderComponentTotals(components) {
+  if (!components.length) return '<div class="empty-state"><p>Belum ada rincian pemasukan iuran yang tercatat.</p></div>';
+  return components.map((item) => `<article class="rt-component-item"><span>${escapeHTML(item.name)}</span><strong>${formatCurrency(item.amount || 0)}</strong></article>`).join('');
+}
+
+function renderFeeBreakdown(item) {
+  if (!item.detailItems?.length) return escapeHTML(item.detail || '-');
+  return `<ul class="fee-breakdown-list">${item.detailItems.map((detail) => `<li><span>${escapeHTML(detail.name)}</span><strong>${formatCurrency(detail.amount)}</strong></li>`).join('')}</ul>`;
 }
 
 function formatPeriod(period) {
@@ -121,7 +136,7 @@ function summarize(items) {
   }, { in: 0, out: 0 });
 }
 
-function exportReport(items, filters) {
+function exportReport(items, filters, components = []) {
   const totals = summarize(items);
   const rows = items.map((item) => [item.no, item.date, item.categoryLabel, item.type, Number(item.amount) || 0, item.description, item.detail]);
   downloadExcelReport(`SIMARA-Keuangan-Kas-RT-${todayISO()}.xls`, 'Keuangan Kas RT', {
@@ -131,7 +146,8 @@ function exportReport(items, filters) {
       { label: 'Jumlah Transaksi', value: items.length },
       { label: 'Total Pemasukan', value: totals.in, currency: true },
       { label: 'Total Pengeluaran', value: totals.out, currency: true },
-      { label: 'Saldo Bersih Terfilter', value: totals.in - totals.out, currency: true }
+      { label: 'Saldo Bersih Terfilter', value: totals.in - totals.out, currency: true },
+      ...components.map((item) => ({ label: `Pemasukan ${item.name}`, value: item.amount || 0, currency: true }))
     ],
     headers: ['No. Transaksi', 'Tanggal', 'Kategori', 'Tipe', 'Nominal', 'Keterangan', 'Rincian Nominal'],
     rows,
@@ -139,13 +155,15 @@ function exportReport(items, filters) {
   });
 }
 
-function printReport(items, filters) {
+function printReport(items, filters, components = []) {
   const totals = summarize(items);
-  const rows = items.map((item) => `<tr><td>${escapeHTML(item.no)}</td><td>${formatDate(item.date)}</td><td>${escapeHTML(item.categoryLabel)}<br><small>${item.kind === 'iuran' ? 'Pembayaran rutin bulanan RT' : 'Transaksi umum Kas RT'}</small></td><td>${escapeHTML(item.type)}</td><td class="right">${formatCurrency(item.amount)}</td><td>${escapeHTML(item.description || '-')}</td><td>${escapeHTML(item.detail || '-')}</td></tr>`).join('');
+  const rows = items.map((item) => `<tr><td>${escapeHTML(item.no)}</td><td>${formatDate(item.date)}</td><td>${escapeHTML(item.categoryLabel)}<br><small>${item.kind === 'iuran' ? 'Pembayaran rutin bulanan RT' : 'Transaksi umum Kas RT'}</small></td><td>${escapeHTML(item.type)}</td><td class="right">${formatCurrency(item.amount)}</td><td>${escapeHTML(item.description || '-')}</td><td>${escapeHTML(item.detail || '-').replace(/ \| /g, '<br>')}</td></tr>`).join('');
   const content = `<div class="report-shell">
     <header class="report-header"><div><div class="report-brand">SIMARA · RT 009 / RW 019</div><h1>Laporan Keuangan Kas RT</h1><p>Perumahan Green Harmoni · Desa Lubang Buaya · Kecamatan Setu · Kabupaten Bekasi</p></div><div class="report-stamp">Dicetak ${formatDate(todayISO())}<br>Dokumen administrasi RT</div></header>
     <div class="report-filter"><strong>Filter laporan:</strong> ${escapeHTML(filterCaption(filters))}</div>
     <div class="report-summary-grid"><div class="report-summary-card"><span>Jumlah Transaksi</span><strong>${items.length}</strong></div><div class="report-summary-card"><span>Total Pemasukan</span><strong>${formatCurrency(totals.in)}</strong></div><div class="report-summary-card"><span>Total Pengeluaran</span><strong>${formatCurrency(totals.out)}</strong></div><div class="report-summary-card"><span>Saldo Bersih Terfilter</span><strong>${formatCurrency(totals.in - totals.out)}</strong></div></div>
+    <h2 class="report-section-title">Akumulasi Pemasukan per Komponen Iuran · Semua Periode</h2>
+    <table class="report-table"><thead><tr><th>Komponen Iuran</th><th class="right">Total Pemasukan</th></tr></thead><tbody>${components.map((item) => `<tr><td>${escapeHTML(item.name)}</td><td class="right">${formatCurrency(item.amount || 0)}</td></tr>`).join('') || '<tr><td colspan="2">Belum ada rincian komponen iuran.</td></tr>'}</tbody></table>
     <h2 class="report-section-title">Daftar Transaksi Kas RT</h2>
     <table class="report-table"><thead><tr><th>No. Transaksi</th><th>Tanggal</th><th>Kategori</th><th>Tipe</th><th class="right">Nominal</th><th>Keterangan</th><th>Rincian Nominal</th></tr></thead><tbody>${rows || '<tr><td colspan="7">Tidak ada transaksi.</td></tr>'}</tbody></table>
     <footer class="report-footer"><span>SIMARA · Sistem Manajemen Rukun Tetangga</span><span>Dokumen dibuat otomatis dari sheet Kas_RT</span></footer>
