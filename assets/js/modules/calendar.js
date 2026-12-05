@@ -1,8 +1,9 @@
 import { apiRequest } from '../api.js';
+import { canEditModule } from '../helpers.js';
 import { escapeHTML, formatDate, downloadExcel, printDocument, showModal, closeModal, showToast, emptyState, setButtonLoading, todayISO, confirmAction } from '../helpers.js';
 
 export async function render(container, context) {
-  const canEdit = context.user?.role === 'superadmin';
+  const canEdit = canEditModule(context.user, 'calendar');
   container.innerHTML = `
     <div class="page-head"><div><h3>Kalender kerja RT</h3><p>Daftar agenda, kegiatan, dan jadwal lingkungan.</p></div><div class="page-actions">${canEdit ? '<button class="btn btn-primary" id="add-agenda">+ Tambah Agenda</button>' : ''}</div></div>
     <section class="panel">
