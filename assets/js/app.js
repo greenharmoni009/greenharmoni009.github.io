@@ -2,16 +2,11 @@ import { login, logout, restoreSession, clearSession } from './auth.js';
 import { roleLabel, showToast, escapeHTML } from './helpers.js';
 
 const pageTitles = {
-  dashboard: 'Dashboard',
-  finance: 'Ringkasan Keuangan',
-  'kas-rt-finance': 'Keuangan Kas RT',
-  'kas-rt-dues': 'Iuran Rutin Bulanan RT',
-  'kas-pamsimas-finance': 'Keuangan Kas Pamsimas',
-  'kas-pamsimas-dues': 'Iuran Rutin Bulanan Pamsimas',
-  residents: 'Data Warga',
-  organization: 'Struktur Organisasi',
-  calendar: 'Kalender Kerja',
-  assets: 'Asset'
+  dashboard: 'Dashboard', finance: 'Ringkasan Keuangan',
+  'kas-rt-finance': 'Keuangan Kas RT', 'kas-rt-dues': 'Iuran Rutin Bulanan RT',
+  'kas-pamsimas-finance': 'Keuangan Kas Pamsimas', 'kas-pamsimas-dues': 'Iuran Rutin Bulanan Pamsimas',
+  'kas-dkm': 'Kas DKM', residents: 'Data Warga', organization: 'Struktur Organisasi',
+  calendar: 'Kalender Kerja', assets: 'Asset RT', 'tata-tertib': 'Tata Tertib', ronda: 'Jadwal Ronda'
 };
 
 const pageModules = {
@@ -21,10 +16,13 @@ const pageModules = {
   'kas-rt-dues': () => import('./modules/kas-rt.js'),
   'kas-pamsimas-finance': () => import('./modules/kas-pamsimas-finance.js'),
   'kas-pamsimas-dues': () => import('./modules/kas-pamsimas.js'),
+  'kas-dkm': () => import('./modules/kas-dkm.js'),
   residents: () => import('./modules/residents.js'),
+  organization: () => import('./modules/organization.js'),
   calendar: () => import('./modules/calendar.js'),
-  organization: () => import('./modules/placeholder.js'),
-  assets: () => import('./modules/placeholder.js')
+  assets: () => import('./modules/assets.js'),
+  'tata-tertib': () => import('./modules/tata-tertib.js'),
+  ronda: () => import('./modules/ronda.js')
 };
 
 let currentUser = null;
@@ -32,16 +30,22 @@ let currentPage = 'dashboard';
 let pageLoadSequence = 0;
 
 const rolePages = {
-  superadmin: null,
+  ketua_rt: null,
   warga: null,
-  admin_kas_rt: new Set(['kas-rt-finance', 'kas-rt-dues']),
-  admin_kas_pamsimas: new Set(['kas-pamsimas-finance', 'kas-pamsimas-dues'])
+  admin_sekretaris: new Set(['dashboard', 'residents', 'organization', 'calendar', 'tata-tertib', 'ronda']),
+  admin_bendahara: new Set(['dashboard', 'kas-rt-finance', 'kas-rt-dues']),
+  admin_pamsimas: new Set(['dashboard', 'kas-pamsimas-finance', 'kas-pamsimas-dues']),
+  admin_dkm: new Set(['dashboard', 'kas-dkm'])
 };
 
 function landingPageForRole(user) {
-  if (user?.role === 'admin_kas_rt') return 'kas-rt-finance';
-  if (user?.role === 'admin_kas_pamsimas') return 'kas-pamsimas-finance';
-  return 'dashboard';
+  switch (user?.role) {
+    case 'admin_sekretaris': return 'residents';
+    case 'admin_bendahara': return 'kas-rt-finance';
+    case 'admin_pamsimas': return 'kas-pamsimas-finance';
+    case 'admin_dkm': return 'kas-dkm';
+    default: return 'dashboard';
+  }
 }
 
 function canAccessPage(page) {
@@ -78,9 +82,7 @@ function updateUserInterface(user) {
   document.getElementById('topbar-avatar').textContent = initial;
 }
 
-function isMobileLayout() {
-  return window.matchMedia('(max-width: 760px)').matches;
-}
+function isMobileLayout() { return window.matchMedia('(max-width: 760px)').matches; }
 
 function updateSidebarToggleLabel() {
   const toggle = document.getElementById('sidebar-toggle');
@@ -104,26 +106,22 @@ function openSidebar() {
 }
 
 function toggleSidebar() {
-  const toggle = document.getElementById('sidebar-toggle');
   if (isMobileLayout()) {
     const isOpen = document.getElementById('sidebar').classList.contains('sidebar-open');
-    if (isOpen) closeSidebar();
-    else openSidebar();
+    if (isOpen) closeSidebar(); else openSidebar();
     updateSidebarToggleLabel();
     return;
   }
-
   const collapsed = appLayout.classList.toggle('sidebar-collapsed');
   try { localStorage.setItem('simara_sidebar_collapsed', collapsed ? '1' : '0'); } catch (_error) { /* storage may be unavailable */ }
   updateSidebarToggleLabel();
 }
 
 function setActiveNavigation(page) {
-  document.querySelectorAll('[data-page]').forEach((button) => {
-    button.classList.toggle('active', button.dataset.page === page);
-  });
-
-  const activeGroup = page === 'finance' ? 'finance' : page.startsWith('kas-rt-') ? 'kasrt' : page.startsWith('kas-pamsimas-') ? 'kaspamsimas' : '';
+  document.querySelectorAll('[data-page]').forEach((button) => button.classList.toggle('active', button.dataset.page === page));
+  const activeGroup = page === 'finance' ? 'finance'
+    : page.startsWith('kas-rt-') ? 'kasrt'
+      : page.startsWith('kas-pamsimas-') ? 'kaspamsimas' : '';
   document.querySelectorAll('[data-menu-toggle]').forEach((button) => {
     const group = button.dataset.menuToggle;
     const menu = document.getElementById(`${group}-menu`);
@@ -171,9 +169,7 @@ function showLoginError(message) {
 function bindEvents() {
   document.getElementById('current-year').textContent = new Date().getFullYear();
   if (!isMobileLayout()) {
-    try {
-      if (localStorage.getItem('simara_sidebar_collapsed') === '1') appLayout.classList.add('sidebar-collapsed');
-    } catch (_error) { /* storage may be unavailable */ }
+    try { if (localStorage.getItem('simara_sidebar_collapsed') === '1') appLayout.classList.add('sidebar-collapsed'); } catch (_error) { /* storage may be unavailable */ }
   }
   updateSidebarToggleLabel();
 
@@ -192,12 +188,8 @@ function bindEvents() {
       document.getElementById('password').value = '';
       await startApp(user);
       showToast('Berhasil masuk ke SIMARA.');
-    } catch (err) {
-      showLoginError(err.message);
-    } finally {
-      button.disabled = false;
-      button.textContent = 'Masuk ke SIMARA';
-    }
+    } catch (err) { showLoginError(err.message); }
+    finally { button.disabled = false; button.textContent = 'Masuk ke SIMARA'; }
   });
 
   document.getElementById('logout-button').addEventListener('click', async () => {
@@ -208,10 +200,7 @@ function bindEvents() {
     showToast('Kamu sudah keluar dari SIMARA.');
   });
 
-  document.querySelectorAll('[data-page]').forEach((button) => {
-    button.addEventListener('click', () => renderPage(button.dataset.page));
-  });
-
+  document.querySelectorAll('[data-page]').forEach((button) => button.addEventListener('click', () => renderPage(button.dataset.page)));
   document.querySelectorAll('[data-menu-toggle]').forEach((button) => {
     button.addEventListener('click', () => {
       if (!isMobileLayout() && appLayout.classList.contains('sidebar-collapsed')) {
@@ -226,21 +215,14 @@ function bindEvents() {
     });
   });
 
-  window.addEventListener('simara:navigate', (event) => {
-    const page = event.detail?.page;
-    if (page) renderPage(page);
-  });
-
+  window.addEventListener('simara:navigate', (event) => { const page = event.detail?.page; if (page) renderPage(page); });
   document.getElementById('sidebar-toggle').addEventListener('click', toggleSidebar);
   document.getElementById('sidebar-close').addEventListener('click', closeSidebar);
   document.getElementById('sidebar-backdrop').addEventListener('click', closeSidebar);
-
   window.addEventListener('resize', () => {
-    if (!isMobileLayout()) closeSidebar();
-    else appLayout.classList.remove('sidebar-collapsed');
+    if (!isMobileLayout()) closeSidebar(); else appLayout.classList.remove('sidebar-collapsed');
     updateSidebarToggleLabel();
   });
-
   window.addEventListener('simara:session-expired', () => {
     currentUser = null;
     clearSession();
@@ -254,12 +236,8 @@ async function init() {
   bindEvents();
   try {
     const user = await restoreSession();
-    if (user) await startApp(user);
-    else setAuthVisible(false);
-  } catch (_error) {
-    clearSession();
-    setAuthVisible(false);
-  }
+    if (user) await startApp(user); else setAuthVisible(false);
+  } catch (_error) { clearSession(); setAuthVisible(false); }
 }
 
 init();
