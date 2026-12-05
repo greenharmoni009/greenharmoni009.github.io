@@ -1,4 +1,5 @@
 import { apiRequest } from '../api.js';
+import { canEditModule } from '../helpers.js';
 import {
   escapeHTML, formatCurrency, formatDate, downloadExcelReport,
   printDocument, showModal, closeModal, showToast, emptyState,
@@ -6,7 +7,7 @@ import {
 } from '../helpers.js';
 
 export async function render(container, context) {
-  const canManage = ['superadmin', 'admin_kas_pamsimas'].includes(context.user?.role);
+  const canManage = canEditModule(context.user, 'kas_pamsimas');
   const initial = await apiRequest('getPamsimasTransactions', { period: 'all', kind: 'all', type: 'all', limit: 5000 });
 
   container.innerHTML = `
@@ -57,6 +58,7 @@ export async function render(container, context) {
     document.getElementById('pms-ledger-count').textContent = `${result.total || 0} transaksi`;
     document.getElementById('pms-filter-caption').textContent = filterCaption(activeFilters);
     target.innerHTML = renderRows(transactions);
+    bindDetailButtons(target, transactions);
   };
 
   ['pms-period-filter', 'pms-kind-filter', 'pms-type-filter'].forEach((id) => {
@@ -70,6 +72,7 @@ export async function render(container, context) {
   document.getElementById('pms-ledger-export').addEventListener('click', () => exportReport(transactions, activeFilters));
   document.getElementById('pms-ledger-print').addEventListener('click', () => printReport(transactions, activeFilters));
   document.getElementById('pms-ledger-table').innerHTML = renderRows(transactions);
+  bindDetailButtons(document.getElementById('pms-ledger-table'), transactions);
 
   if (canManage) {
     document.getElementById('pms-add-general').addEventListener('click', () => openGeneralModal(async () => render(container, context)));
@@ -94,8 +97,33 @@ function renderRows(items) {
       <td><span class="badge ${item.type === 'IN' ? 'badge-success' : 'badge-danger'}">${escapeHTML(item.type)}</span></td>
       <td class="text-right text-strong">${formatCurrency(item.amount)}</td>
       <td>${escapeHTML(item.description || '-')}</td>
-      <td class="pms-detail-cell">${escapeHTML(item.detail || '-')}</td>
+      <td class="pms-detail-cell"><button type="button" class="pms-view-button" data-pms-view-detail="${items.indexOf(item)}" aria-label="Lihat rincian ${escapeHTML(item.no)}" title="Lihat rincian"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></td>
     </tr>`).join('')}</tbody></table></div>`;
+}
+
+function bindDetailButtons(target, items) {
+  target.querySelectorAll('[data-pms-view-detail]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const item = items[Number(button.dataset.pmsViewDetail)];
+      if (item) openPamsimasLedgerDetail(item);
+    });
+  });
+}
+
+function openPamsimasLedgerDetail(item) {
+  const detail = item.meterDetail;
+  let body = '';
+  if (item.kind === 'iuran' && detail) {
+    const isMeter = String(detail.type || '').toLowerCase() === 'meteran';
+    const usage = Number(detail.usage) || 0;
+    body = `<div class="pms-ledger-detail-head"><span>${escapeHTML(item.categoryLabel)}</span><strong>${formatCurrency(item.amount)}</strong></div>
+      <div class="pms-ledger-detail-grid"><div><span>No. Transaksi</span><b>${escapeHTML(item.no)}</b></div><div><span>Periode</span><b>${formatDate(item.date)}</b></div><div><span>Rumah / Pelanggan</span><b>${escapeHTML(item.description)}</b></div><div><span>Tipe Tagihan</span><b>${isMeter ? 'Meteran' : 'Flat'}</b></div></div>
+      ${isMeter ? `<div class="pms-detail-card"><div class="pms-detail-card-head"><div><span class="pms-detail-eyebrow">RINCIAN PEMAKAIAN</span><h4>Perhitungan Meteran</h4></div><strong>${formatCurrency(item.amount)}</strong></div><div class="pms-meter-grid"><div><span>Meter Awal</span><b>${escapeHTML(detail.meterStart)}</b></div><div><span>Meter Akhir</span><b>${escapeHTML(detail.meterEnd)}</b></div><div><span>Pemakaian</span><b>${usage}</b></div><div><span>Tarif / Meter</span><b>${formatCurrency(detail.rate)}</b></div><div><span>Biaya Beban</span><b>${formatCurrency(detail.baseFee)}</b></div></div><div class="pms-detail-formula">(${usage} × ${formatCurrency(detail.rate)}) + ${formatCurrency(detail.baseFee)} = <strong>${formatCurrency(item.amount)}</strong></div></div>` : `<div class="pms-detail-card"><div class="pms-detail-card-head"><div><span class="pms-detail-eyebrow">RINCIAN TAGIHAN</span><h4>Tagihan Flat</h4></div><strong>${formatCurrency(item.amount)}</strong></div><p class="pms-detail-flat-note">Nominal dibayarkan sesuai jumlah flat yang dicatat.</p></div>`}
+      <div class="pms-detail-meta"><span>Metode Pembayaran: <b>${escapeHTML(detail.method || item.method || '-')}</b></span><span>Jenis Transaksi: <b>${escapeHTML(item.type)}</b></span></div>`;
+  } else {
+    body = `<div class="pms-ledger-detail-head"><span>Transaksi Umum Pamsimas</span><strong>${formatCurrency(item.amount)}</strong></div><div class="pms-ledger-detail-grid"><div><span>No. Transaksi</span><b>${escapeHTML(item.no)}</b></div><div><span>Tanggal</span><b>${formatDate(item.date)}</b></div><div><span>Tipe</span><b>${escapeHTML(item.type)}</b></div><div><span>Kategori</span><b>General</b></div><div class="full"><span>Keterangan</span><b>${escapeHTML(item.description || '-')}</b></div></div>`;
+  }
+  showModal('Rincian Transaksi Pamsimas', body, { wide: true, theme: 'pamsimas' });
 }
 
 function formatPeriod(period) {
@@ -136,9 +164,18 @@ function exportReport(items, filters) {
   });
 }
 
+function formatPamsimasPrintDetail(item) {
+  const detail = item.meterDetail;
+  if (item.kind !== 'iuran' || !detail) return escapeHTML(item.detail || 'Transaksi umum');
+  const isMeter = String(detail.type || '').toLowerCase() === 'meteran';
+  if (!isMeter) return `Tipe: Flat<br>Nominal: <strong>${formatCurrency(item.amount)}</strong><br>Metode: ${escapeHTML(detail.method || item.method || '-')}`;
+  const usage = Number(detail.usage) || 0;
+  return `Tipe: Meteran<br>Meter awal: ${escapeHTML(detail.meterStart)}<br>Meter akhir: ${escapeHTML(detail.meterEnd)}<br>Pemakaian: ${usage}<br>Tarif/meter: ${formatCurrency(detail.rate)}<br>Biaya beban: ${formatCurrency(detail.baseFee)}<br>Metode: ${escapeHTML(detail.method || item.method || '-')}<br><strong>Perhitungan: (${usage} × ${formatCurrency(detail.rate)}) + ${formatCurrency(detail.baseFee)} = ${formatCurrency(item.amount)}</strong>`;
+}
+
 function printReport(items, filters) {
   const totals = summarize(items);
-  const rows = items.map((item) => `<tr><td>${escapeHTML(item.no)}</td><td>${formatDate(item.date)}</td><td>${escapeHTML(item.categoryLabel)}</td><td>${escapeHTML(item.type)}</td><td class="right">${formatCurrency(item.amount)}</td><td>${escapeHTML(item.description || '-')}</td><td>${escapeHTML(item.detail || '-')}</td></tr>`).join('');
+  const rows = items.map((item) => `<tr><td>${escapeHTML(item.no)}</td><td>${formatDate(item.date)}</td><td>${escapeHTML(item.categoryLabel)}</td><td>${escapeHTML(item.type)}</td><td class="right">${formatCurrency(item.amount)}</td><td>${escapeHTML(item.description || '-')}</td><td>${formatPamsimasPrintDetail(item)}</td></tr>`).join('');
   printDocument('Laporan Keuangan Kas Pamsimas', `<div class="report-shell">
     <header class="report-header" style="border-color:#60a5fa"><div><div class="report-brand">SIMARA · RT 009 / RW 019</div><h1 style="color:#1d5d96">Laporan Keuangan Kas Pamsimas</h1><p>Perumahan Green Harmoni · Desa Lubang Buaya · Kecamatan Setu · Kabupaten Bekasi</p></div><div class="report-stamp">Dicetak ${formatDate(todayISO())}<br>Dokumen administrasi RT</div></header>
     <div class="report-filter"><strong>Filter laporan:</strong> ${escapeHTML(filterCaption(filters))}</div>
