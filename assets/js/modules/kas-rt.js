@@ -1,12 +1,12 @@
 import { apiRequest } from '../api.js';
 import {
-  escapeHTML, formatCurrency, formatDate, downloadExcelReport,
+  canEditModule, escapeHTML, formatCurrency, formatDate, downloadExcelReport,
   printDocument, showModal, closeModal, showToast, emptyState,
   setButtonLoading, todayISO, confirmAction
 } from '../helpers.js';
 
 export async function render(container, context) {
-  const canPay = ['superadmin', 'admin_kas_rt'].includes(context.user?.role);
+  const canPay = canEditModule(context.user, 'kas_rt');
   const periodDefault = todayISO().slice(0, 7).replace('-', '');
   container.innerHTML = `
     <div class="page-head"><div><h3>Iuran Rutin Bulanan RT</h3><p>Periksa status pembayaran berdasarkan periode dan komponen iuran yang aktif pada data warga.</p></div><div class="page-actions"><span class="badge badge-success" id="kas-period-badge">Periode ${periodDefault}</span></div></div>
@@ -41,6 +41,7 @@ export async function render(container, context) {
     document.getElementById('kas-period-badge').textContent = `Periode ${result.period}`;
     target.querySelectorAll('[data-detail-id]').forEach((button) => button.addEventListener('click', () => openDetail(button.dataset.detailId, periodDefault, canPay, load)));
     target.querySelectorAll('[data-print-id]').forEach((button) => button.addEventListener('click', () => printReceipt(button.dataset.printId, periodDefault)));
+    target.querySelectorAll('[data-delete-payment-id]').forEach((button) => button.addEventListener('click', () => removePayment(button.dataset.deletePaymentId, periodDefault, load)));
   };
 
   const renderSummary = (summary) => {
@@ -69,7 +70,7 @@ function renderRows(rows, canPay) {
       <td>${escapeHTML(row.block)}</td>
       <td class="text-strong">${escapeHTML(row.name)}</td>
       <td><span class="badge ${row.status === 'Sudah Bayar' ? 'badge-success' : 'badge-warning'}">${escapeHTML(row.status)}</span></td>
-      <td><div class="table-actions"><button type="button" class="btn btn-secondary btn-small" data-detail-id="${escapeHTML(row.id)}">${canPay ? 'Edit' : 'Detail'}</button><button type="button" class="btn btn-outline btn-small" data-print-id="${escapeHTML(row.id)}" ${row.status !== 'Sudah Bayar' ? 'disabled title="Aktif setelah lunas"' : ''}>Print</button></div></td>
+      <td><div class="table-actions"><button type="button" class="btn btn-secondary btn-small" data-detail-id="${escapeHTML(row.id)}">${row.status === 'Sudah Bayar' ? 'Detail' : (canPay ? 'Bayar' : 'Detail')}</button>${canPay && row.status === 'Sudah Bayar' ? `<button type="button" class="btn btn-danger btn-small" data-delete-payment-id="${escapeHTML(row.id)}">Hapus</button>` : ''}<button type="button" class="btn btn-outline btn-small" data-print-id="${escapeHTML(row.id)}" ${row.status !== 'Sudah Bayar' ? 'disabled title="Aktif setelah lunas"' : ''}>Print</button></div></td>
     </tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -164,4 +165,15 @@ async function printReceipt(id, period) {
   } catch (error) {
     showToast(error.message, 'error');
   }
+}
+
+
+async function removePayment(id, period, onDeleted) {
+  const confirmed = await confirmAction({ title: 'Hapus pembayaran iuran RT?', text: 'Pembayaran untuk rumah dan periode ini akan dihapus. Status akan kembali menjadi belum bayar.', confirmText: 'Ya, hapus pembayaran' });
+  if (!confirmed) return;
+  try {
+    const result = await apiRequest('deleteKasRTPayment', { id, period });
+    showToast(result.message || 'Pembayaran iuran dihapus.');
+    await onDeleted();
+  } catch (error) { showToast(error.message, 'error'); }
 }
