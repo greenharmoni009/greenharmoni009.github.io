@@ -6,6 +6,8 @@ export async function render(container) {
   const s = data.summary;
   const age = s.usia || {};
 
+  const cashCard = s.cashCard ? `<article class="stat-card stat-primary"><span class="stat-label">${escapeHTML(s.cashCard.label)}</span><strong class="stat-value">${formatCurrency(s.cashCard.amount)}</strong><small class="stat-note">Saldo buku kas sesuai kewenangan akun</small><span class="stat-mark">Rp</span></article>` : '';
+
   container.innerHTML = `
     <div class="page-head">
       <div><h3>Ringkasan lingkungan RT</h3><p>Informasi kas, kependudukan, dan agenda terdekat.</p></div>
@@ -13,7 +15,7 @@ export async function render(container) {
     </div>
 
     <div class="stat-grid">
-      <article class="stat-card stat-primary"><span class="stat-label">Saldo Akhir Kas RT</span><strong class="stat-value">${formatCurrency(s.saldoKasRT)}</strong><small class="stat-note">Akumulasi pemasukan dikurangi pengeluaran</small><span class="stat-mark">Rp</span></article>
+      ${cashCard}
       <article class="stat-card"><span class="stat-label">Jumlah Warga</span><strong class="stat-value">${formatNumber(s.totalWarga)}</strong><small class="stat-note">Nama warga yang terdata</small><span class="stat-mark">♙</span></article>
       <article class="stat-card"><span class="stat-label">Nomor KK Terdata</span><strong class="stat-value">${formatNumber(s.totalKK)}</strong><small class="stat-note">Menghitung KK_No unik yang terisi</small><span class="stat-mark">▤</span></article>
       <article class="stat-card"><span class="stat-label">Kepala Keluarga</span><strong class="stat-value">${formatNumber(s.kepalaKeluarga)}</strong><small class="stat-note">Berdasarkan status dalam keluarga</small><span class="stat-mark">⌂</span></article>
