@@ -486,3 +486,87 @@ td { color: #34443a; }
   .rt-component-grid { grid-template-columns: 1fr; }
   .pms-detail-card-head { flex-direction: column; }
 }
+
+/* SIMARA Revisi 4 - dashboard cash cards, asset lending, and grouped ronda. */
+.dashboard-cash-section { width: 100%; margin: 0 0 18px; }
+.dashboard-cash-grid { display: grid; width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.dashboard-cash-card { min-width: 0; padding: 16px; border: 1px solid #e7e9e5; border-radius: 15px; background: #fff; box-shadow: 0 5px 16px rgba(26, 43, 32, .035); }
+.dashboard-cash-rt { border-color: #eee1b9; background: linear-gradient(145deg, #fffefa, #fff9e9); }
+.dashboard-cash-pamsimas { border-color: #d7e7f5; background: linear-gradient(145deg, #fff, #f0f7ff); }
+.dashboard-cash-dkm { border-color: #d8e9dc; background: linear-gradient(145deg, #fff, #f1f8f2); }
+.dashboard-cash-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #526157; font-size: 11px; font-weight: 800; }
+.dashboard-cash-mark { display: inline-grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; background: rgba(255,255,255,.8); color: #718071; font-size: 10px; font-weight: 800; }
+.dashboard-cash-rt .dashboard-cash-mark { color: #98751e; }
+.dashboard-cash-pamsimas .dashboard-cash-mark { color: #347db3; }
+.dashboard-cash-dkm .dashboard-cash-mark { color: #3d8050; }
+.dashboard-cash-balance { display: block; margin: 11px 0 5px; color: #26382c; font-size: clamp(20px, 2.2vw, 27px); font-weight: 850; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.dashboard-cash-rt .dashboard-cash-balance { color: #806117; }
+.dashboard-cash-pamsimas .dashboard-cash-balance { color: #1d5d96; }
+.dashboard-cash-dkm .dashboard-cash-balance { color: #27653b; }
+.dashboard-cash-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px; padding-bottom: 11px; border-bottom: 1px solid rgba(110, 130, 115, .15); color: #7a887d; font-size: 9px; }
+.dashboard-cash-details { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding-top: 10px; }
+.dashboard-cash-detail { min-width: 0; display: grid; gap: 4px; }
+.dashboard-cash-detail span { color: #758178; font-size: 9px; }
+.dashboard-cash-detail strong { color: #34463a; font-size: 12px; overflow-wrap: anywhere; }
+.dashboard-cash-detail small { color: #89948c; font-size: 8px; line-height: 1.4; }
+
+.asset-tabs { display: flex; flex-wrap: wrap; gap: 7px; padding: 5px; margin: 0 0 15px; border: 1px solid #e6ebe6; border-radius: 12px; background: #f7faf7; }
+.asset-tab { min-height: 37px; padding: 8px 17px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: #657267; font-size: 11px; font-weight: 750; cursor: pointer; }
+.asset-tab.active { border-color: #d7e6da; background: #fff; color: #205b37; box-shadow: 0 2px 7px rgba(25, 64, 38, .06); }
+.asset-subhead { margin-bottom: 13px; }
+.asset-loan-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.asset-loan-filters { display: grid; grid-template-columns: minmax(170px, .8fr) minmax(220px, 1.2fr) auto; align-items: end; gap: 11px; margin-bottom: 14px; }
+.asset-loan-filters .form-group { min-width: 0; gap: 6px; }
+.asset-loan-filters .form-group label { color: #526157; font-size: 10px; font-weight: 700; }
+.asset-loan-filters .filter-select, .asset-loan-filters .search-input { width: 100%; min-height: 40px; font-size: 11px; }
+.asset-loan-report-actions { display: flex; align-items: center; gap: 7px; }
+.asset-loan-report-actions .btn { white-space: nowrap; }
+
+.ronda-filter-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 11px; margin-bottom: 12px; }
+.ronda-filter-grid .form-group { min-width: 0; gap: 6px; }
+.ronda-filter-grid .form-group label { color: #526157; font-size: 10px; font-weight: 700; }
+.ronda-filter-grid .filter-select, .ronda-filter-grid .search-input { width: 100%; min-height: 40px; font-size: 11px; }
+.ronda-report-toolbar { padding-top: 11px; border-top: 1px solid #edf1ed; }
+.ronda-summary { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ronda-table { min-width: 690px; }
+.ronda-group-row td { padding: 0 !important; border-top: 1px solid #dfe9e1; border-bottom: 1px solid #e7eee8; background: #f3f8f4; white-space: normal; }
+.ronda-group-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 14px; }
+.ronda-group-heading > div:first-child { display: grid; gap: 4px; }
+.ronda-group-heading > div:first-child strong { color: #245b39; font-size: 11px; }
+.ronda-group-heading > div:first-child span { color: #738178; font-size: 9px; }
+.ronda-group-rate { display: flex; align-items: center; gap: 9px; min-width: 105px; }
+.ronda-group-rate strong { color: #276a42; font-size: 13px; }
+.ronda-progress { width: 64px; height: 6px; overflow: hidden; border-radius: 99px; background: #dfe9e1; }
+.ronda-progress span { display: block; height: 100%; border-radius: inherit; background: #5b9b6b; }
+.ronda-report-group { background: #eff6f0; font-weight: 700; color: #245b39; }
+
+@media (max-width: 1100px) {
+  .dashboard-cash-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .asset-loan-summary, .ronda-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .dashboard-cash-grid { grid-template-columns: 1fr; }
+  .dashboard-cash-card { padding: 14px; }
+  .asset-loan-summary, .ronda-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .asset-loan-filters, .ronda-filter-grid { grid-template-columns: 1fr; align-items: stretch; }
+  .asset-loan-report-actions { width: 100%; }
+  .asset-loan-report-actions .btn { flex: 1; }
+  .ronda-report-toolbar { align-items: flex-start; }
+  .ronda-group-heading { align-items: flex-start; }
+}
+@media (max-width: 420px) {
+  .asset-loan-summary, .ronda-summary { grid-template-columns: 1fr 1fr; }
+  .ronda-group-heading { gap: 8px; padding: 10px; }
+  .ronda-group-rate { min-width: auto; }
+  .ronda-progress { width: 38px; }
+}
+.ronda-group-percent-cell strong { display: inline-block; min-width: 42px; padding: 5px 7px; border-radius: 7px; background: #edf6ef; color: #276a42; text-align: center; font-size: 10px; }
+.finance-filter-grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ronda-table { min-width: 820px; }
+@media (max-width: 1100px) {
+  .finance-filter-grid-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .finance-filter-grid-three { grid-template-columns: 1fr; }
+}
+.dashboard-cash-grid-single { grid-template-columns: minmax(0, 1fr); }
