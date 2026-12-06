@@ -3,7 +3,7 @@ import { canEditModule } from '../helpers.js';
 import {
   escapeHTML, formatCurrency, formatDate, downloadExcelReport,
   printDocument, showModal, closeModal, showToast, emptyState,
-  setButtonLoading, todayISO
+  setButtonLoading, todayISO, confirmAction
 } from '../helpers.js';
 
 export async function render(container, context) {
@@ -62,7 +62,8 @@ export async function render(container, context) {
     document.getElementById('kasrt-ledger-count').textContent = `${result.total || 0} transaksi`;
     document.getElementById('kasrt-filter-caption').textContent = filterCaption(activeFilters);
     document.getElementById('rt-component-grid').innerHTML = renderComponentTotals(result.summary?.components || []);
-    target.innerHTML = renderRows(transactions);
+    target.innerHTML = renderRows(transactions, canManage);
+    bindLedgerActions(target, transactions, canManage, async () => render(container, context));
   };
 
   ['kasrt-period-filter', 'kasrt-kind-filter', 'kasrt-type-filter'].forEach((id) => {
@@ -75,7 +76,8 @@ export async function render(container, context) {
   });
   document.getElementById('kasrt-ledger-export').addEventListener('click', () => exportReport(transactions, activeFilters, componentTotals));
   document.getElementById('kasrt-ledger-print').addEventListener('click', () => printReport(transactions, activeFilters, componentTotals));
-  document.getElementById('kasrt-ledger-table').innerHTML = renderRows(transactions);
+  document.getElementById('kasrt-ledger-table').innerHTML = renderRows(transactions, canManage);
+  bindLedgerActions(document.getElementById('kasrt-ledger-table'), transactions, canManage, async () => render(container, context));
 
   if (canManage) {
     document.getElementById('kasrt-add-transaction').addEventListener('click', () => openTransactionModal(async () => {
@@ -92,9 +94,9 @@ function renderSummaryCard(title, totals, type) {
   </article>`;
 }
 
-function renderRows(items) {
+function renderRows(items, canManage) {
   if (!items.length) return emptyState('Tidak ada transaksi yang sesuai dengan filter.');
-  return `<div class="table-wrap"><table class="finance-table"><thead><tr><th>No. Transaksi</th><th>Tanggal</th><th>Kategori</th><th>Tipe</th><th class="text-right">Nominal</th><th>Keterangan</th><th>Rincian Nominal</th></tr></thead><tbody>${items.map((item) => `
+  return `<div class="table-wrap"><table class="finance-table"><thead><tr><th>No. Transaksi</th><th>Tanggal</th><th>Kategori</th><th>Tipe</th><th class="text-right">Nominal</th><th>Keterangan</th><th>Rincian Nominal</th>${canManage ? '<th>Aksi</th>' : ''}</tr></thead><tbody>${items.map((item) => `
     <tr>
       <td class="text-strong">${escapeHTML(item.no)}</td>
       <td>${formatDate(item.date)}</td>
@@ -103,8 +105,10 @@ function renderRows(items) {
       <td class="text-right text-strong">${formatCurrency(item.amount)}</td>
       <td>${escapeHTML(item.description || '-')}</td>
       <td>${renderFeeBreakdown(item)}</td>
+      ${canManage ? `<td><div class="table-actions">${item.kind === 'general' ? `<button class="btn btn-secondary btn-small" data-kasrt-edit="${escapeHTML(item.no)}">Edit</button>` : ''}<button class="btn btn-danger btn-small" data-kasrt-delete="${escapeHTML(item.no)}">Hapus</button></div></td>` : ''}
     </tr>`).join('')}</tbody></table></div>`;
 }
+
 
 function renderComponentTotals(components) {
   if (!components.length) return '<div class="empty-state"><p>Belum ada rincian pemasukan iuran yang tercatat.</p></div>';
@@ -169,6 +173,48 @@ function printReport(items, filters, components = []) {
     <footer class="report-footer"><span>SIMARA · Sistem Manajemen Rukun Tetangga</span><span>Dokumen dibuat otomatis dari sheet Kas_RT</span></footer>
   </div>`;
   printDocument('Laporan Keuangan Kas RT SIMARA', content);
+}
+
+function bindLedgerActions(target, items, canManage, onChanged) {
+  if (!canManage) return;
+  target.querySelectorAll('[data-kasrt-edit]').forEach((button) => button.addEventListener('click', () => {
+    const item = items.find((row) => row.no === button.dataset.kasrtEdit);
+    if (item && item.kind === 'general') openEditGeneralModal(item, onChanged);
+  }));
+  target.querySelectorAll('[data-kasrt-delete]').forEach((button) => button.addEventListener('click', () => deleteLedgerTransaction(button.dataset.kasrtDelete, onChanged)));
+}
+
+async function deleteLedgerTransaction(no, onDeleted) {
+  const confirmed = await confirmAction({ title: 'Hapus transaksi Kas RT?', text: `Transaksi ${no} akan dihapus dari buku Kas RT. Untuk iuran, hanya baris pembayaran yang dipilih yang dihapus.`, confirmText: 'Ya, hapus transaksi' });
+  if (!confirmed) return;
+  try {
+    const result = await apiRequest('deleteKasRTLedgerTransaction', { no });
+    showToast(result.message || 'Transaksi Kas RT berhasil dihapus.');
+    await onDeleted();
+  } catch (error) { showToast(error.message, 'error'); }
+}
+
+function openEditGeneralModal(item, onSaved) {
+  showModal('Edit Transaksi Umum Kas RT', `<form id="kasrt-edit-form" class="modal-form"><div class="form-grid">
+    <div class="form-group"><label>Tanggal Transaksi</label><input name="date" type="date" value="${escapeHTML(item.date)}" required></div>
+    <div class="form-group"><label>Nominal (Rp)</label><input name="amount" type="number" min="1" step="1" value="${Number(item.amount) || 0}" required></div>
+    <div class="form-group"><label>Tipe Transaksi</label><select name="type"><option value="IN" ${item.type === 'IN' ? 'selected' : ''}>IN · Pemasukan</option><option value="OUT" ${item.type === 'OUT' ? 'selected' : ''}>OUT · Pengeluaran</option></select></div>
+    <div class="form-group full"><label>Keterangan</label><textarea name="description" required>${escapeHTML(item.description || '')}</textarea></div>
+  </div><p class="form-hint">Nomor transaksi ${escapeHTML(item.no)} tetap dipertahankan. Transaksi iuran tidak dapat diedit dari halaman ini.</p>
+  <div class="modal-actions"><button type="button" class="btn btn-outline" data-kasrt-edit-cancel>Batal</button><button type="submit" class="btn btn-primary" id="kasrt-edit-save">Simpan Perubahan</button></div></form>`, { wide: true });
+  document.querySelector('[data-kasrt-edit-cancel]').addEventListener('click', closeModal);
+  document.getElementById('kasrt-edit-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const confirmed = await confirmAction({ title: 'Simpan perubahan transaksi?', text: `Transaksi ${item.no} akan diperbarui.`, confirmText: 'Ya, perbarui' });
+    if (!confirmed) return;
+    const button = document.getElementById('kasrt-edit-save'); setButtonLoading(button, true, 'Menyimpan...');
+    try {
+      const result = await apiRequest('updateKasRTGeneralTransaction', { no: item.no, ...values });
+      closeModal(); showToast(result.message || 'Transaksi berhasil diperbarui.'); await onSaved();
+    } catch (error) { showToast(error.message, 'error'); }
+    finally { setButtonLoading(button, false); }
+  });
 }
 
 function openTransactionModal(onSaved) {
