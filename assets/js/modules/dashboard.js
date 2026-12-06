@@ -30,7 +30,7 @@ export async function render(container) {
       ${renderMetricCard('KTP Belum Diketahui', ktp.belumDiketahui, 'Kolom Lubang_Buaya kosong atau -', '…')}
     </div>
 
-    <div class="section-title"><div><h3>Status Hunian per Blok Rumah</h3><p>Status Tetap/Kontrak diambil dari data warga.</p></div></div>
+    <div class="section-title"><div><h3>Status Hunian per Blok Rumah</h3><p>Status Tetap/Kontrak diambil dari warga bernama paling atas pada setiap blok rumah.</p></div></div>
     <div class="stat-grid dashboard-metric-grid">
       ${renderMetricCard('Hunian Tetap', rumah.tetap, 'Jumlah blok dengan status Tetap', '⌂')}
       ${renderMetricCard('Hunian Kontrak', rumah.kontrak, 'Jumlah blok dengan status Kontrak', '⌑')}
