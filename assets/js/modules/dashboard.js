@@ -6,7 +6,7 @@ export async function render(container) {
   const s = data.summary;
   const age = s.usia || {};
 
-  const cashCard = s.cashCard ? `<article class="stat-card stat-primary"><span class="stat-label">${escapeHTML(s.cashCard.label)}</span><strong class="stat-value">${formatCurrency(s.cashCard.amount)}</strong><small class="stat-note">Saldo buku kas sesuai kewenangan akun</small><span class="stat-mark">Rp</span></article>` : '';
+  const cashCards = renderCashCards(data.cashCards || []);
 
   container.innerHTML = `
     <div class="page-head">
@@ -14,8 +14,9 @@ export async function render(container) {
       <div class="page-actions"><span class="badge badge-success">Periode ${escapeHTML(s.periode)}</span></div>
     </div>
 
+    ${cashCards ? `<div class="dashboard-cash-section"><div class="section-title"><div><h3>Ringkasan Saldo Kas</h3><p>Saldo buku kas dan rincian sumber pemasukan atau pengeluaran.</p></div></div><div class="dashboard-cash-grid ${data.cashCards.length === 1 ? 'dashboard-cash-grid-single' : ''}">${cashCards}</div></div>` : ''}
+
     <div class="stat-grid">
-      ${cashCard}
       <article class="stat-card"><span class="stat-label">Jumlah Warga</span><strong class="stat-value">${formatNumber(s.totalWarga)}</strong><small class="stat-note">Nama warga yang terdata</small><span class="stat-mark">♙</span></article>
       <article class="stat-card"><span class="stat-label">Nomor KK Terdata</span><strong class="stat-value">${formatNumber(s.totalKK)}</strong><small class="stat-note">Menghitung KK_No unik yang terisi</small><span class="stat-mark">▤</span></article>
       <article class="stat-card"><span class="stat-label">Kepala Keluarga</span><strong class="stat-value">${formatNumber(s.kepalaKeluarga)}</strong><small class="stat-note">Berdasarkan status dalam keluarga</small><span class="stat-mark">⌂</span></article>
@@ -95,6 +96,22 @@ export async function render(container) {
       target.innerHTML = emptyState(error.message);
     }
   });
+}
+
+function renderCashCards(cards) {
+  if (!cards.length) return '';
+  return cards.map((card) => {
+    const details = (card.details || []).map((detail) => `<div class="dashboard-cash-detail"><span>${escapeHTML(detail.label)}</span><strong>${formatCurrency(detail.balance || 0)}</strong><small>IN ${formatCurrency(detail.in || 0)} · OUT ${formatCurrency(detail.out || 0)}</small></div>`).join('');
+    const dkmDetails = card.theme === 'dkm'
+      ? `<div class="dashboard-cash-detail"><span>Total Pemasukan</span><strong>${formatCurrency(card.in || 0)}</strong></div><div class="dashboard-cash-detail"><span>Total Pengeluaran</span><strong>${formatCurrency(card.out || 0)}</strong></div>`
+      : details;
+    return `<article class="dashboard-cash-card dashboard-cash-${escapeHTML(card.theme)}">
+      <div class="dashboard-cash-head"><span>${escapeHTML(card.label)}</span><span class="dashboard-cash-mark">Rp</span></div>
+      <strong class="dashboard-cash-balance">${formatCurrency(card.balance || 0)}</strong>
+      <div class="dashboard-cash-meta"><span>${formatNumber(card.count || 0)} transaksi</span><span>Saldo IN - OUT</span></div>
+      <div class="dashboard-cash-details">${dkmDetails}</div>
+    </article>`;
+  }).join('');
 }
 
 function renderDuesResults(items) {
