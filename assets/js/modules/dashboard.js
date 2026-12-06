@@ -24,17 +24,15 @@ export async function render(container) {
     </div>
 
     <div class="section-title"><div><h3>Kependudukan Berdasarkan KTP</h3><p>Dihitung dari kolom Lubang_Buaya pada data warga yang memiliki nama.</p></div></div>
-    <div class="stat-grid dashboard-metric-grid">
+    <div class="stat-grid dashboard-metric-grid dashboard-pair-grid">
       ${renderMetricCard('KTP Lubang Buaya', ktp.lubangBuaya, 'Alamat KTP di Lubang Buaya', '⌂')}
       ${renderMetricCard('KTP Luar Lubang Buaya', ktp.luarLubangBuaya, 'Alamat KTP di luar Lubang Buaya', '⌖')}
-      ${renderMetricCard('KTP Belum Diketahui', ktp.belumDiketahui, 'Kolom Lubang_Buaya kosong atau -', '…')}
     </div>
 
-    <div class="section-title"><div><h3>Status Hunian per Blok Rumah</h3><p>Status Tetap/Kontrak diambil dari warga bernama paling atas pada setiap blok rumah.</p></div></div>
-    <div class="stat-grid dashboard-metric-grid">
+    <div class="section-title"><div><h3>Status Hunian per Blok Rumah</h3><p>Status Tetap/Kontrak ditampilkan berdasarkan data warga bernama paling atas pada setiap blok rumah.</p></div></div>
+    <div class="stat-grid dashboard-metric-grid dashboard-pair-grid">
       ${renderMetricCard('Hunian Tetap', rumah.tetap, 'Jumlah blok dengan status Tetap', '⌂')}
       ${renderMetricCard('Hunian Kontrak', rumah.kontrak, 'Jumlah blok dengan status Kontrak', '⌑')}
-      ${renderMetricCard('Status Belum Diketahui', rumah.statusBelumDiketahui, 'Status warga teratas belum diisi', '?')}
     </div>
 
     <div class="section-title"><div><h3>Kondisi Rumah</h3><p>Satu blok/nomor rumah dihitung satu kali. Rumah kosong tidak dihitung sebagai pelanggan Pamsimas.</p></div></div>
