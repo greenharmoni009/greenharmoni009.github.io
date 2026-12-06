@@ -17,6 +17,7 @@ export async function render(container, context) {
 
   let items = [];
   let groups = [];
+  let households = [];
   let summary = {};
   let filters = { month: monthDefault, status: 'all', q: '' };
 
@@ -31,6 +32,7 @@ export async function render(container, context) {
     const result = await apiRequest('getRonda', filters);
     items = result.items || [];
     groups = result.groups || [];
+    households = result.households || [];
     summary = result.summary || {};
     renderSummary(summary);
     document.getElementById('ronda-caption').textContent = `${formatNumber(summary.total || 0)} tanggal jadwal pada periode · ${formatNumber(items.length)} petugas ditampilkan`;
@@ -43,7 +45,7 @@ export async function render(container, context) {
           showToast('ID jadwal tidak ditemukan. Muat ulang daftar ronda sebelum mengedit.', 'error');
           return;
         }
-        openForm(item, load, Object.assign({}, filters));
+        openForm(item, load, Object.assign({}, filters), households);
       });
     });
     target.querySelectorAll('[data-ronda-delete]').forEach((button) => {
@@ -67,7 +69,7 @@ export async function render(container, context) {
     clearTimeout(timer);
     timer = setTimeout(() => load().catch((error) => showToast(error.message, 'error')), 250);
   });
-  if (canManage) document.getElementById('ronda-add').addEventListener('click', () => openForm(null, load, Object.assign({}, filters)));
+  if (canManage) document.getElementById('ronda-add').addEventListener('click', () => openForm(null, load, Object.assign({}, filters), households));
   document.getElementById('ronda-export').addEventListener('click', () => exportRonda(items, summary, filters));
   document.getElementById('ronda-print').addEventListener('click', () => printRonda(items, groups, summary, filters));
 }
@@ -123,18 +125,79 @@ function rondaFilterCaption(filters) {
   return `${filters.month === 'all' ? 'Semua bulan' : filters.month} · ${filters.status === 'all' ? 'Semua absensi' : filters.status}${filters.q ? ` · Pencarian: ${filters.q}` : ''}`;
 }
 
-function openForm(item, onSaved, currentFilters) {
+function openForm(item, onSaved, currentFilters, households = []) {
   if (item && !item.id) {
     showToast('ID jadwal tidak valid. Muat ulang daftar ronda sebelum mengedit.', 'error');
     return;
   }
-  showModal(item ? 'Edit Jadwal Ronda' : 'Tambah Jadwal Ronda', `<form id="ronda-form" class="modal-form"><div class="form-grid"><div class="form-group"><label>Tanggal *</label><input type="date" name="date" value="${escapeHTML(item?.date || todayISO())}" required></div><div class="form-group"><label>No. Rumah *</label><input name="block" value="${escapeHTML(item?.block || '')}" placeholder="Contoh: K/19" required></div><div class="form-group"><label>Nama Petugas *</label><input name="name" value="${escapeHTML(item?.name || '')}" placeholder="Nama warga yang bertugas" required></div><div class="form-group"><label>Status Absensi</label><select name="attendance">${attendanceOptions.map((a) => `<option value="${a}" ${(item?.attendance || 'Belum Diisi') === a ? 'selected' : ''}>${a}</option>`).join('')}</select></div><div class="form-group full"><label>Keterangan</label><textarea name="note" placeholder="Catatan tambahan, pengganti jadwal, atau informasi ronda">${escapeHTML(item?.note || '')}</textarea></div></div><div class="modal-actions"><button type="button" class="btn btn-outline" data-ronda-cancel>Batal</button><button type="submit" class="btn btn-primary" id="ronda-save">Simpan Jadwal</button></div></form>`);
+
+  const isEdit = Boolean(item);
+  const hasHouseholds = Array.isArray(households) && households.length > 0;
+  const householdOptions = hasHouseholds
+    ? households.map((house) => `<option value="${escapeHTML(house.block)}" data-name="${escapeHTML(house.name)}">${escapeHTML(house.block)} — ${escapeHTML(house.name)} (${escapeHTML(house.source || 'Penghuni')})</option>`).join('')
+    : '';
+
+  const householdFields = isEdit
+    ? `<div class="form-group"><label>Blok Rumah *</label><input name="block" value="${escapeHTML(item.block || '')}" required></div>
+       <div class="form-group"><label>Nama Petugas *</label><input name="name" value="${escapeHTML(item.name || '')}" required></div>
+       <p class="form-hint full ronda-snapshot-note">Data rumah dan nama ini merupakan snapshot yang tersimpan saat jadwal dibuat. Perubahan penghuni di Master Warga tidak mengubah riwayat jadwal lama.</p>`
+    : `<div class="form-group full">
+         <label for="ronda-household-select">Pilih Blok Rumah / Penghuni *</label>
+         <select id="ronda-household-select" name="householdBlock" ${hasHouseholds ? 'required' : 'disabled'}>
+           <option value="">${hasHouseholds ? 'Pilih blok rumah...' : 'Tidak ada rumah berpenghuni yang dapat dipilih'}</option>
+           ${householdOptions}
+         </select>
+         <small class="form-hint">Nama otomatis dipilih dari Kepala Keluarga. Jika tidak ada, sistem menggunakan warga bernama paling atas pada blok tersebut.</small>
+       </div>
+       <div class="form-group"><label>Blok Rumah</label><input id="ronda-block-display" value="" placeholder="Otomatis setelah memilih rumah" readonly></div>
+       <div class="form-group"><label>Nama Petugas</label><input id="ronda-name-display" value="" placeholder="Otomatis dari Master Warga" readonly></div>
+       <input type="hidden" name="block" id="ronda-block-value" value="">
+       <input type="hidden" name="name" id="ronda-name-value" value="">
+       <p class="form-hint full ronda-snapshot-note">Blok rumah dan nama akan disimpan langsung di Jadwal_Ronda sebagai riwayat. Jika penghuni rumah berubah di kemudian hari, jadwal lama tidak ikut berubah.</p>`;
+
+  showModal(isEdit ? 'Edit Jadwal Ronda' : 'Tambah Jadwal Ronda', `
+    <form id="ronda-form" class="modal-form">
+      <div class="form-grid">
+        <div class="form-group"><label>Tanggal *</label><input type="date" name="date" value="${escapeHTML(item?.date || todayISO())}" required></div>
+        ${householdFields}
+        <div class="form-group"><label>Status Absensi</label><select name="attendance">${attendanceOptions.map((a) => `<option value="${a}" ${(item?.attendance || 'Belum Diisi') === a ? 'selected' : ''}>${a}</option>`).join('')}</select></div>
+        <div class="form-group full"><label>Keterangan</label><textarea name="note" placeholder="Catatan tambahan, pengganti jadwal, atau informasi ronda">${escapeHTML(item?.note || '')}</textarea></div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" data-ronda-cancel>Batal</button>
+        <button type="submit" class="btn btn-primary" id="ronda-save" ${!isEdit && !hasHouseholds ? 'disabled' : ''}>Simpan Jadwal</button>
+      </div>
+    </form>`);
+
   document.querySelector('[data-ronda-cancel]').addEventListener('click', closeModal);
+
+  if (!isEdit && hasHouseholds) {
+    const select = document.getElementById('ronda-household-select');
+    const blockDisplay = document.getElementById('ronda-block-display');
+    const nameDisplay = document.getElementById('ronda-name-display');
+    const blockValue = document.getElementById('ronda-block-value');
+    const nameValue = document.getElementById('ronda-name-value');
+
+    select.addEventListener('change', () => {
+      const option = select.options[select.selectedIndex];
+      const block = select.value || '';
+      const name = option?.dataset?.name || '';
+      blockDisplay.value = block;
+      nameDisplay.value = name;
+      blockValue.value = block;
+      nameValue.value = name;
+    });
+  }
+
   document.getElementById('ronda-form').addEventListener('submit', async (event) => {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget).entries());
     const button = document.getElementById('ronda-save');
     const isUpdate = Boolean(item);
+    if (!isUpdate && (!values.householdBlock || !values.block || !values.name)) {
+      showToast('Pilih blok rumah terlebih dahulu. Nama petugas akan terisi otomatis.', 'error');
+      return;
+    }
     setButtonLoading(button, true, 'Menyimpan...');
     try {
       const result = await apiRequest('saveRonda', {
