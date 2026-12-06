@@ -57,8 +57,8 @@ export async function render(container, context) {
     transactions = result.items || [];
     document.getElementById('pms-ledger-count').textContent = `${result.total || 0} transaksi`;
     document.getElementById('pms-filter-caption').textContent = filterCaption(activeFilters);
-    target.innerHTML = renderRows(transactions);
-    bindDetailButtons(target, transactions);
+    target.innerHTML = renderRows(transactions, canManage);
+    bindLedgerButtons(target, transactions, canManage, async () => render(container, context));
   };
 
   ['pms-period-filter', 'pms-kind-filter', 'pms-type-filter'].forEach((id) => {
@@ -71,8 +71,8 @@ export async function render(container, context) {
   });
   document.getElementById('pms-ledger-export').addEventListener('click', () => exportReport(transactions, activeFilters));
   document.getElementById('pms-ledger-print').addEventListener('click', () => printReport(transactions, activeFilters));
-  document.getElementById('pms-ledger-table').innerHTML = renderRows(transactions);
-  bindDetailButtons(document.getElementById('pms-ledger-table'), transactions);
+  document.getElementById('pms-ledger-table').innerHTML = renderRows(transactions, canManage);
+  bindLedgerButtons(document.getElementById('pms-ledger-table'), transactions, canManage, async () => render(container, context));
 
   if (canManage) {
     document.getElementById('pms-add-general').addEventListener('click', () => openGeneralModal(async () => render(container, context)));
@@ -87,9 +87,9 @@ function renderSummaryCard(title, totals, type) {
   </article>`;
 }
 
-function renderRows(items) {
+function renderRows(items, canManage) {
   if (!items.length) return emptyState('Tidak ada transaksi yang sesuai dengan filter.');
-  return `<div class="table-wrap"><table class="finance-table"><thead><tr><th>No. Transaksi</th><th>Periode</th><th>Kategori</th><th>Tipe</th><th class="text-right">Nominal</th><th>Keterangan</th><th>Rincian</th></tr></thead><tbody>${items.map((item) => `
+  return `<div class="table-wrap"><table class="finance-table"><thead><tr><th>No. Transaksi</th><th>Periode</th><th>Kategori</th><th>Tipe</th><th class="text-right">Nominal</th><th>Keterangan</th><th>Rincian</th>${canManage ? '<th>Aksi</th>' : ''}</tr></thead><tbody>${items.map((item) => `
     <tr>
       <td class="text-strong">${escapeHTML(item.no)}</td>
       <td>${formatDate(item.date)}</td>
@@ -98,15 +98,55 @@ function renderRows(items) {
       <td class="text-right text-strong">${formatCurrency(item.amount)}</td>
       <td>${escapeHTML(item.description || '-')}</td>
       <td class="pms-detail-cell"><button type="button" class="pms-view-button" data-pms-view-detail="${items.indexOf(item)}" aria-label="Lihat rincian ${escapeHTML(item.no)}" title="Lihat rincian"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></td>
+      ${canManage ? `<td><div class="table-actions">${item.kind === 'general' ? `<button class="btn btn-secondary btn-small" data-pms-edit="${escapeHTML(item.no)}">Edit</button>` : ''}<button class="btn btn-danger btn-small" data-pms-delete="${escapeHTML(item.no)}">Hapus</button></div></td>` : ''}
     </tr>`).join('')}</tbody></table></div>`;
 }
 
-function bindDetailButtons(target, items) {
+function bindLedgerButtons(target, items, canManage, onChanged) {
   target.querySelectorAll('[data-pms-view-detail]').forEach((button) => {
     button.addEventListener('click', () => {
       const item = items[Number(button.dataset.pmsViewDetail)];
       if (item) openPamsimasLedgerDetail(item);
     });
+  });
+  if (!canManage) return;
+  target.querySelectorAll('[data-pms-edit]').forEach((button) => button.addEventListener('click', () => {
+    const item = items.find((row) => row.no === button.dataset.pmsEdit);
+    if (item && item.kind === 'general') openEditGeneralModal(item, onChanged);
+  }));
+  target.querySelectorAll('[data-pms-delete]').forEach((button) => button.addEventListener('click', () => deleteLedgerTransaction(button.dataset.pmsDelete, onChanged)));
+}
+
+async function deleteLedgerTransaction(no, onDeleted) {
+  const confirmed = await confirmAction({ title: 'Hapus transaksi Pamsimas?', text: `Transaksi ${no} akan dihapus dari buku Kas Pamsimas.`, confirmText: 'Ya, hapus transaksi' });
+  if (!confirmed) return;
+  try {
+    const result = await apiRequest('deletePamsimasLedgerTransaction', { no });
+    showToast(result.message || 'Transaksi Pamsimas berhasil dihapus.');
+    await onDeleted();
+  } catch (error) { showToast(error.message, 'error'); }
+}
+
+function openEditGeneralModal(item, onSaved) {
+  showModal('Edit Transaksi Umum Pamsimas', `<form id="pms-edit-general-form" class="modal-form"><div class="form-grid">
+    <div class="form-group"><label>Tanggal / Periode</label><input name="date" type="date" value="${escapeHTML(item.date)}" required></div>
+    <div class="form-group"><label>Nominal (Rp)</label><input name="amount" type="number" min="1" step="1" value="${Number(item.amount) || 0}" required></div>
+    <div class="form-group"><label>Tipe Transaksi</label><select name="type"><option value="IN" ${item.type === 'IN' ? 'selected' : ''}>IN · Pemasukan</option><option value="OUT" ${item.type === 'OUT' ? 'selected' : ''}>OUT · Pengeluaran</option></select></div>
+    <div class="form-group full"><label>Keterangan</label><textarea name="description" required>${escapeHTML(item.description || '')}</textarea></div>
+  </div><p class="form-hint">Nomor transaksi ${escapeHTML(item.no)} tetap dipertahankan. Edit pada halaman ini hanya untuk transaksi General.</p>
+  <div class="modal-actions"><button type="button" class="btn btn-outline" data-pms-edit-cancel>Batal</button><button type="submit" class="btn btn-primary" id="pms-edit-general-save">Simpan Perubahan</button></div></form>`, { wide: true, theme: 'pamsimas' });
+  document.querySelector('[data-pms-edit-cancel]').addEventListener('click', closeModal);
+  document.getElementById('pms-edit-general-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget).entries());
+    const confirmed = await confirmAction({ title: 'Simpan perubahan transaksi?', text: `Transaksi ${item.no} akan diperbarui.`, confirmText: 'Ya, perbarui' });
+    if (!confirmed) return;
+    const button = document.getElementById('pms-edit-general-save'); setButtonLoading(button, true, 'Menyimpan...');
+    try {
+      const result = await apiRequest('updatePamsimasGeneral', { no: item.no, ...values });
+      closeModal(); showToast(result.message || 'Transaksi Pamsimas berhasil diperbarui.'); await onSaved();
+    } catch (error) { showToast(error.message, 'error'); }
+    finally { setButtonLoading(button, false); }
   });
 }
 
