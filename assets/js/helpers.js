@@ -232,7 +232,7 @@ export function canEditModule(user, module) {
   const role = user?.role;
   if (role === 'ketua_rt' || role === 'superadmin') return true;
   const permissions = {
-    admin_sekretaris: ['residents', 'organization', 'calendar', 'assets', 'tata_tertib', 'ronda'],
+    admin_sekretaris: ['residents', 'organization', 'calendar', 'tata_tertib', 'ronda'],
     admin_bendahara: ['kas_rt'],
     admin_pamsimas: ['kas_pamsimas'],
     admin_dkm: ['kas_dkm']
