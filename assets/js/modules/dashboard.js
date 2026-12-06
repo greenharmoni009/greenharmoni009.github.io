@@ -3,39 +3,61 @@ import { escapeHTML, formatCurrency, formatDate, formatNumber, tableEmpty, empty
 
 export async function render(container) {
   const data = await apiRequest('getDashboard');
-  const s = data.summary;
+  const s = data.summary || {};
   const age = s.usia || {};
-
+  const ktp = s.ktp || {};
+  const rumah = s.rumah || {};
   const cashCards = renderCashCards(data.cashCards || []);
 
   container.innerHTML = `
     <div class="page-head">
-      <div><h3>Ringkasan lingkungan RT</h3><p>Informasi kas, kependudukan, dan agenda terdekat.</p></div>
-      <div class="page-actions"><span class="badge badge-success">Periode ${escapeHTML(s.periode)}</span></div>
+      <div><h3>Ringkasan lingkungan RT</h3><p>Informasi kas, kependudukan, kondisi hunian, dan agenda terdekat.</p></div>
+      <div class="page-actions"><span class="badge badge-success">Periode ${escapeHTML(s.periode || '-')}</span></div>
     </div>
 
     ${cashCards ? `<div class="dashboard-cash-section"><div class="section-title"><div><h3>Ringkasan Saldo Kas</h3><p>Saldo buku kas dan rincian sumber pemasukan atau pengeluaran.</p></div></div><div class="dashboard-cash-grid ${data.cashCards.length === 1 ? 'dashboard-cash-grid-single' : ''}">${cashCards}</div></div>` : ''}
 
-    <div class="stat-grid">
-      <article class="stat-card"><span class="stat-label">Jumlah Warga</span><strong class="stat-value">${formatNumber(s.totalWarga)}</strong><small class="stat-note">Nama warga yang terdata</small><span class="stat-mark">♙</span></article>
-      <article class="stat-card"><span class="stat-label">Nomor KK Terdata</span><strong class="stat-value">${formatNumber(s.totalKK)}</strong><small class="stat-note">Menghitung KK_No unik yang terisi</small><span class="stat-mark">▤</span></article>
-      <article class="stat-card"><span class="stat-label">Kepala Keluarga</span><strong class="stat-value">${formatNumber(s.kepalaKeluarga)}</strong><small class="stat-note">Berdasarkan status dalam keluarga</small><span class="stat-mark">⌂</span></article>
+    <div class="section-title"><div><h3>Ringkasan Kependudukan</h3><p>Jumlah warga dan nomor KK yang tercatat pada Master Warga.</p></div></div>
+    <div class="stat-grid dashboard-metric-grid dashboard-overview-grid">
+      ${renderMetricCard('Jumlah Warga', s.totalWarga, 'Nama warga valid yang terdata', '♙')}
+      ${renderMetricCard('Nomor KK Terdata', s.totalKK, 'Nomor KK unik yang terisi', '▤')}
+    </div>
+
+    <div class="section-title"><div><h3>Kependudukan Berdasarkan KTP</h3><p>Dihitung dari kolom Lubang_Buaya pada data warga yang memiliki nama.</p></div></div>
+    <div class="stat-grid dashboard-metric-grid">
+      ${renderMetricCard('KTP Lubang Buaya', ktp.lubangBuaya, 'Alamat KTP di Lubang Buaya', '⌂')}
+      ${renderMetricCard('KTP Luar Lubang Buaya', ktp.luarLubangBuaya, 'Alamat KTP di luar Lubang Buaya', '⌖')}
+      ${renderMetricCard('KTP Belum Diketahui', ktp.belumDiketahui, 'Kolom Lubang_Buaya kosong atau -', '…')}
+    </div>
+
+    <div class="section-title"><div><h3>Status Hunian per Blok Rumah</h3><p>Status Tetap/Kontrak diambil dari warga bernama paling atas pada setiap blok rumah.</p></div></div>
+    <div class="stat-grid dashboard-metric-grid">
+      ${renderMetricCard('Hunian Tetap', rumah.tetap, 'Jumlah blok dengan status Tetap', '⌂')}
+      ${renderMetricCard('Hunian Kontrak', rumah.kontrak, 'Jumlah blok dengan status Kontrak', '⌑')}
+      ${renderMetricCard('Status Belum Diketahui', rumah.statusBelumDiketahui, 'Status warga teratas belum diisi', '?')}
+    </div>
+
+    <div class="section-title"><div><h3>Kondisi Rumah</h3><p>Satu blok/nomor rumah dihitung satu kali. Rumah kosong tidak dihitung sebagai pelanggan Pamsimas.</p></div></div>
+    <div class="stat-grid dashboard-metric-grid">
+      ${renderMetricCard('Rumah Dihuni', rumah.dihuni, 'Ada data terisi pada kolom KK sampai iuran terakhir', '⌂')}
+      ${renderMetricCard('Rumah Tidak Dihuni', rumah.tidakDihuni, 'Kolom KK sampai iuran terakhir kosong atau -', '⌑')}
+      ${renderMetricCard('Total Rumah Terdata', rumah.total, 'Blok/nomor rumah unik yang valid', '▦')}
     </div>
 
     <div class="section-title"><div><h3>Komposisi jenis kelamin</h3><p>Berdasarkan data jenis kelamin yang terisi.</p></div></div>
     <div class="age-grid gender-grid">
-      <div class="age-card"><span>Laki-laki</span><strong>${formatNumber(s.lakiLaki)}</strong></div>
-      <div class="age-card"><span>Perempuan</span><strong>${formatNumber(s.perempuan)}</strong></div>
-      <div class="age-card"><span>Belum terdata</span><strong>${formatNumber(Math.max(0, s.totalWarga - s.lakiLaki - s.perempuan))}</strong></div>
+      <div class="age-card"><span>Laki-laki</span><strong>${formatNumber(s.lakiLaki || 0)}</strong></div>
+      <div class="age-card"><span>Perempuan</span><strong>${formatNumber(s.perempuan || 0)}</strong></div>
+      <div class="age-card"><span>Belum terdata</span><strong>${formatNumber(Math.max(0, (s.totalWarga || 0) - (s.lakiLaki || 0) - (s.perempuan || 0)))}</strong></div>
     </div>
 
     <div class="section-title"><div><h3>Komposisi penduduk berdasarkan usia</h3><p>Usia dihitung saat dashboard dibuka.</p></div></div>
     <div class="age-grid">
-      <div class="age-card"><span>Balita · 0–5 tahun</span><strong>${formatNumber(age.balita)}</strong></div>
-      <div class="age-card"><span>Anak · 6–17 tahun</span><strong>${formatNumber(age.anak)}</strong></div>
-      <div class="age-card"><span>Produktif · 18–59 tahun</span><strong>${formatNumber(age.produktif)}</strong></div>
-      <div class="age-card"><span>Lansia · 60+ tahun</span><strong>${formatNumber(age.lansia)}</strong></div>
-      <div class="age-card"><span>Usia belum diketahui</span><strong>${formatNumber(age.belumDiketahui)}</strong></div>
+      <div class="age-card"><span>Balita · 0–5 tahun</span><strong>${formatNumber(age.balita || 0)}</strong></div>
+      <div class="age-card"><span>Anak · 6–17 tahun</span><strong>${formatNumber(age.anak || 0)}</strong></div>
+      <div class="age-card"><span>Produktif · 18–59 tahun</span><strong>${formatNumber(age.produktif || 0)}</strong></div>
+      <div class="age-card"><span>Lansia · 60+ tahun</span><strong>${formatNumber(age.lansia || 0)}</strong></div>
+      <div class="age-card"><span>Usia belum diketahui</span><strong>${formatNumber(age.belumDiketahui || 0)}</strong></div>
     </div>
 
     <div class="dashboard-full-col">
@@ -60,7 +82,7 @@ export async function render(container) {
 
     <div class="section-title"><div><h3>Agenda terdekat</h3><p>Maksimal 5 agenda yang akan datang.</p></div></div>
     <section class="panel">
-      ${data.agenda.length ? `<div class="agenda-list">${data.agenda.map((item) => {
+      ${data.agenda && data.agenda.length ? `<div class="agenda-list">${data.agenda.map((item) => {
         const d = item.date ? new Date(`${item.date}T00:00:00`) : null;
         const day = d && !Number.isNaN(d.getTime()) ? new Intl.DateTimeFormat('id-ID', { day: '2-digit' }).format(d) : '--';
         const month = d && !Number.isNaN(d.getTime()) ? new Intl.DateTimeFormat('id-ID', { month: 'short' }).format(d) : '';
@@ -96,6 +118,10 @@ export async function render(container) {
       target.innerHTML = emptyState(error.message);
     }
   });
+}
+
+function renderMetricCard(label, value, note, mark) {
+  return `<article class="stat-card"><span class="stat-label">${escapeHTML(label)}</span><strong class="stat-value">${formatNumber(value || 0)}</strong><small class="stat-note">${escapeHTML(note || '')}</small><span class="stat-mark">${escapeHTML(mark || '•')}</span></article>`;
 }
 
 function renderCashCards(cards) {
