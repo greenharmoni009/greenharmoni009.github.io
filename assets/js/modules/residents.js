@@ -26,7 +26,7 @@ export async function render(container, context) {
     <div class="page-head"><div><h3>Data warga RT 009 / RW 019</h3><p>Database warga. Usia dihitung otomatis berdasarkan tanggal saat data diakses.</p></div><div class="page-actions">${canEdit ? '<button class="btn btn-primary" id="add-resident">+ Tambah Warga</button>' : ''}</div></div>
     <section class="panel">
       <div class="toolbar">
-        <div class="toolbar-left"><input class="search-input" id="resident-search" type="search" placeholder="Cari nama, blok, KK, atau WhatsApp..."></div>
+        <div class="toolbar-left resident-filter-controls"><input class="search-input" id="resident-search" type="search" placeholder="Cari nama, blok, KK, atau WhatsApp..."><select class="filter-select" id="resident-gender" aria-label="Filter jenis kelamin"><option value="all">Semua Jenis Kelamin</option><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option><option value="Belum diisi">Belum diisi</option></select></div>
         <div class="toolbar-right"><button class="btn btn-secondary btn-small" id="resident-export">Export Excel</button><button class="btn btn-outline btn-small" id="resident-print">Print Laporan</button></div>
       </div>
       <div id="resident-table"></div>
@@ -36,13 +36,14 @@ export async function render(container, context) {
 
   let offset = 0;
   let query = '';
+  let gender = 'all';
   let total = 0;
   let items = [];
 
   const load = async () => {
     const target = document.getElementById('resident-table');
     target.innerHTML = '<div class="page-loading"><span class="spinner"></span></div>';
-    const result = await apiRequest('getResidents', { q: query, offset, limit: 100 });
+    const result = await apiRequest('getResidents', { q: query, gender, offset, limit: 100 });
     items = result.items || [];
     total = result.total || 0;
     target.innerHTML = renderTable(items, canEdit);
@@ -71,12 +72,17 @@ export async function render(container, context) {
       load().catch((error) => showToast(error.message, 'error'));
     }, 250);
   });
+  document.getElementById('resident-gender').addEventListener('change', (event) => {
+    gender = event.target.value;
+    offset = 0;
+    load().catch((error) => showToast(error.message, 'error'));
+  });
 
   if (canEdit) document.getElementById('add-resident').addEventListener('click', () => openResidentForm('', load));
 
   document.getElementById('resident-export').addEventListener('click', async () => {
     try {
-      const all = await getAllResidents(query);
+      const all = await getAllResidents(query, gender);
       const rows = [['Blok / Nomor Rumah', 'Nomor KK', 'Nama Lengkap', 'Tanggal Lahir', 'Nomor WhatsApp', 'Jenis Kelamin', 'Status Dalam Keluarga', 'Usia']];
       all.forEach((r) => rows.push([r.block, r.kk, r.name, r.birthDate, r.phone, r.gender, r.familyStatus, r.age ?? '']));
       downloadExcel(`SIMARA-Data-Warga-${todayISO()}.xls`, 'Data Warga', rows);
@@ -85,19 +91,19 @@ export async function render(container, context) {
 
   document.getElementById('resident-print').addEventListener('click', async () => {
     try {
-      const all = await getAllResidents(query);
+      const all = await getAllResidents(query, gender);
       const rows = all.map((r) => `<tr><td>${escapeHTML(r.block)}</td><td>${escapeHTML(r.kk)}</td><td>${escapeHTML(r.name)}</td><td>${formatDate(r.birthDate)}</td><td>${escapeHTML(r.phone)}</td><td>${escapeHTML(r.gender)}</td><td>${escapeHTML(r.familyStatus)}</td><td>${r.age ?? '-'}</td></tr>`).join('');
       printDocument('Laporan Data Warga', `<h1>Data Warga RT 009 / RW 019</h1><p>SIMARA · Perumahan Green Harmoni · Dicetak ${formatDate(todayISO())}</p><table><thead><tr><th>Blok</th><th>KK</th><th>Nama</th><th>Tanggal Lahir</th><th>WhatsApp</th><th>Jenis Kelamin</th><th>Status Keluarga</th><th>Usia</th></tr></thead><tbody>${rows}</tbody></table>`);
     } catch (error) { showToast(error.message, 'error'); }
   });
 }
 
-async function getAllResidents(query) {
+async function getAllResidents(query, gender = 'all') {
   const result = [];
   let offset = 0;
   let total = Infinity;
   while (offset < total) {
-    const page = await apiRequest('getResidents', { q: query, offset, limit: 200 });
+    const page = await apiRequest('getResidents', { q: query, gender, offset, limit: 200 });
     total = page.total || 0;
     result.push(...(page.items || []));
     offset += 200;
