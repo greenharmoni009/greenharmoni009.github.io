@@ -570,3 +570,23 @@ td { color: #34443a; }
   .finance-filter-grid-three { grid-template-columns: 1fr; }
 }
 .dashboard-cash-grid-single { grid-template-columns: minmax(0, 1fr); }
+
+/* SIMARA Revisi 5 - statistik kependudukan dan kondisi hunian. */
+.dashboard-metric-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; margin-bottom: 8px; }
+.dashboard-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 680px; }
+.dashboard-metric-grid .stat-card { min-height: 102px; }
+.dashboard-metric-grid .stat-note { max-width: 92%; line-height: 1.45; }
+.ronda-table { min-width: 700px; }
+
+@media (max-width: 760px) {
+  .dashboard-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .dashboard-overview-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dashboard-metric-grid .stat-card { min-height: 96px; }
+}
+
+@media (max-width: 420px) {
+  .dashboard-metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .dashboard-metric-grid .stat-card { padding: 11px; }
+  .dashboard-metric-grid .stat-note { font-size: 8px; }
+  .ronda-table { min-width: 650px; }
+}
